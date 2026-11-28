@@ -115,6 +115,14 @@ function applyLook(material: MeshPhysicalMaterial | MeshStandardMaterial, look: 
     next.needsUpdate = true;
     material.map = next;
   }
+  if (look.gain) {
+    // Fitted in linear space against the finish's Store photo; above 1 is a correction for the studio's light.
+    material.color.setRGB(
+      material.color.r * look.gain[0],
+      material.color.g * look.gain[1],
+      material.color.b * look.gain[2],
+    );
+  }
   if (look.roughness !== undefined) material.roughness = look.roughness;
   if (look.specularIntensity !== undefined && (material as MeshPhysicalMaterial).isMeshPhysicalMaterial) {
     (material as MeshPhysicalMaterial).specularIntensity = look.specularIntensity;

@@ -785,6 +785,8 @@ export interface AccessoryLook {
   readonly opacity?: number;
   /** Clear plastic drawn as its reflection alone, added over what is behind it, which loses only `opacity`. */
   readonly reflectionOnly?: boolean;
+  /** Per-channel albedo gain, fitted so the render meets its Store photo under the studio (may exceed 1). */
+  readonly gain?: readonly [number, number, number];
 }
 
 export type AccessoryLooks = Readonly<Record<string, AccessoryLook>>;
@@ -838,8 +840,9 @@ function techwoven(
   hex: string,
   part: string,
   trim: { rim: string; bezel: string; buttons: string },
+  gain: readonly [number, number, number] = [1, 1, 1],
 ): AccessoryFinish {
-  const weave = { map: `${part}_weave.webp` };
+  const weave = { map: `${part}_weave.webp`, gain };
   return {
     id,
     labelKey,
@@ -849,59 +852,118 @@ function techwoven(
       TechWoven_ChambrayBlue: weave,
       TechWoven_Pressed: weave,
       TechWoven_Groove: weave,
-      TechWoven_SideKnit: { map: `${part}_knit.webp` },
+      TechWoven_SideKnit: { map: `${part}_knit.webp`, gain },
       Rim: { color: trim.rim },
       Bezel: { color: trim.bezel },
       Buttons: { color: trim.buttons },
     },
   };
 }
+// The per-finish gains were refitted on 2026-11-28, after the object studio replaced the old light: the body regions
+// of the six Store photos (b1-b4, linear ratios, judge.py) read 7-26 before the fit and 5-9 after it (black's lower
+// back keeps a 15: its reflection, not its albedo). The gains compensate the studio, not Apple's colours.
 const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
-  techwoven("burgundy", "cmf_case_color_burgundy", "#663738", "MKD14", {
-    rim: "#582e37",
-    bezel: "#3a1d23",
-    buttons: "#2c1821",
-  }),
-  techwoven("mulberry", "cmf_case_color_mulberry", "#763b50", "MKD24", {
-    rim: "#672843",
-    bezel: "#43192c",
-    buttons: "#341529",
-  }),
-  techwoven("olive", "cmf_case_color_olive", "#5d573a", "MKD34", {
-    rim: "#4c4a30",
-    bezel: "#32301f",
-    buttons: "#26271e",
-  }),
-  techwoven("taupe", "cmf_case_color_taupe", "#766c5e", "MKD44", {
-    rim: "#62594d",
-    bezel: "#413832",
-    buttons: "#322e2f",
-  }),
-  techwoven("chambrayBlue", "cmf_case_color_chambray_blue", "#616a77", "MKD54", {
-    rim: "#4f586c",
-    bezel: "#343846",
-    buttons: "#282e42",
-  }),
-  techwoven("black", "cmf_case_color_black", "#413f3f", "MKD64", {
-    rim: "#353636",
-    bezel: "#222223",
-    buttons: "#1a1c21",
-  }),
+  techwoven(
+    "burgundy",
+    "cmf_case_color_burgundy",
+    "#663738",
+    "MKD14",
+    {
+      rim: "#582e37",
+      bezel: "#3a1d23",
+      buttons: "#2c1821",
+    },
+    [1.393, 1.256, 1.32],
+  ),
+  techwoven(
+    "mulberry",
+    "cmf_case_color_mulberry",
+    "#763b50",
+    "MKD24",
+    {
+      rim: "#672843",
+      bezel: "#43192c",
+      buttons: "#341529",
+    },
+    [1.168, 1.116, 1.152],
+  ),
+  techwoven(
+    "olive",
+    "cmf_case_color_olive",
+    "#5d573a",
+    "MKD34",
+    {
+      rim: "#4c4a30",
+      bezel: "#32301f",
+      buttons: "#26271e",
+    },
+    [0.954, 0.966, 0.968],
+  ),
+  techwoven(
+    "taupe",
+    "cmf_case_color_taupe",
+    "#766c5e",
+    "MKD44",
+    {
+      rim: "#62594d",
+      bezel: "#413832",
+      buttons: "#322e2f",
+    },
+    [0.884, 0.977, 0.883],
+  ),
+  techwoven(
+    "chambrayBlue",
+    "cmf_case_color_chambray_blue",
+    "#616a77",
+    "MKD54",
+    {
+      rim: "#4f586c",
+      bezel: "#343846",
+      buttons: "#282e42",
+    },
+    [1.031, 1.238, 1.214],
+  ),
+  techwoven(
+    "black",
+    "cmf_case_color_black",
+    "#413f3f",
+    "MKD64",
+    {
+      rim: "#353636",
+      bezel: "#222223",
+      buttons: "#1a1c21",
+    },
+    [1.276, 1.36, 1.279],
+  ),
 ];
 
 // Silicone Case with MagSafe for iPhone 18 Pro (MK8T4-MK8Y4). One silicone body (shell, camera lip, button covers,
 // Camera Control surround) and a flush logo. Body and logo colours fitted in the built app, two rounds, against each
 // colour's Store photo (back regions b1-b4 and the logo, linear ratio per channel; 2026-11-27).
-function silicone(id: string, labelKey: StringKey, part: string, body: string, logo: string): AccessoryFinish {
-  return { id, labelKey, hex: body, part, looks: { Silicone: { color: body }, Silicone_Logo: { color: logo } } };
+function silicone(
+  id: string,
+  labelKey: StringKey,
+  part: string,
+  body: string,
+  logo: string,
+  gain: readonly [number, number, number] = [1, 1, 1],
+): AccessoryFinish {
+  return {
+    id,
+    labelKey,
+    hex: body,
+    part,
+    looks: { Silicone: { color: body, gain }, Silicone_Logo: { color: logo } },
+  };
 }
+// Same refit for the silicone body (2026-11-28): body regions 2-7 after the gains, 15-20 before.
 const SILICONE_18_PRO_FINISHES: readonly AccessoryFinish[] = [
-  silicone("magenta", "cmf_case_color_magenta", "MK8T4", "#983b75", "#7b2861"),
-  silicone("burgundy", "cmf_case_color_burgundy", "MK8U4", "#4c2e34", "#3f2a2d"),
-  silicone("olive", "cmf_case_color_olive", "MK8V4", "#7b6e50", "#716549"),
-  silicone("crispBlue", "cmf_case_color_crisp_blue", "MK8W4", "#ccdbe7", "#b5c2d1"),
-  silicone("navyBlue", "cmf_case_color_navy_blue", "MK8X4", "#373a3e", "#2d3034"),
-  silicone("black", "cmf_case_color_black", "MK8Y4", "#363738", "#2c2c2d"),
+  silicone("magenta", "cmf_case_color_magenta", "MK8T4", "#983b75", "#7b2861", [1.575, 0.988, 1.513]),
+  silicone("burgundy", "cmf_case_color_burgundy", "MK8U4", "#4c2e34", "#3f2a2d", [1.381, 0.84, 1.044]),
+  silicone("olive", "cmf_case_color_olive", "MK8V4", "#7b6e50", "#716549", [1.501, 1.474, 1.319]),
+  silicone("crispBlue", "cmf_case_color_crisp_blue", "MK8W4", "#ccdbe7", "#b5c2d1", [1.479, 1.517, 1.57]),
+  silicone("navyBlue", "cmf_case_color_navy_blue", "MK8X4", "#373a3e", "#2d3034", [0.933, 1.068, 1.163]),
+  silicone("black", "cmf_case_color_black", "MK8Y4", "#363738", "#2c2c2d", [0.957, 0.961, 0.95]),
 ];
 
 // FineWoven Wallet with MagSafe (MK9G4-MK9L4, MKV64): one wallet for every MagSafe iPhone. Microtwill: a shared grain
