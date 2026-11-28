@@ -841,6 +841,7 @@ function techwoven(
   part: string,
   trim: { rim: string; bezel: string; buttons: string },
   gain: readonly [number, number, number] = [1, 1, 1],
+  sideGain: readonly [number, number, number] = [1, 1, 1],
 ): AccessoryFinish {
   const weave = { map: `${part}_weave.webp`, gain };
   return {
@@ -852,16 +853,15 @@ function techwoven(
       TechWoven_ChambrayBlue: weave,
       TechWoven_Pressed: weave,
       TechWoven_Groove: weave,
-      TechWoven_SideKnit: { map: `${part}_knit.webp`, gain },
+      TechWoven_SideKnit: { map: `${part}_knit.webp`, gain: sideGain },
       Rim: { color: trim.rim },
       Bezel: { color: trim.bezel },
       Buttons: { color: trim.buttons },
     },
   };
 }
-// The per-finish gains were refitted on 2026-11-28, after the object studio replaced the old light: the body regions
-// of the six Store photos (b1-b4, linear ratios, judge.py) read 7-26 before the fit and 5-9 after it (black's lower
-// back keeps a 15: its reflection, not its albedo). The gains compensate the studio, not Apple's colours.
+// The cases are lit by their own environment (the Store photos' studio, render/studio.ts); the gain slot stays for a
+// finish that needs a per-channel correction against its photo.
 const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
   techwoven(
     "burgundy",
@@ -873,7 +873,8 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       bezel: "#3a1d23",
       buttons: "#2c1821",
     },
-    [1.393, 1.256, 1.32],
+    [1, 1, 1],
+    [1.4, 1.4, 1.4],
   ),
   techwoven(
     "mulberry",
@@ -885,7 +886,8 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       bezel: "#43192c",
       buttons: "#341529",
     },
-    [1.168, 1.116, 1.152],
+    [1, 1, 1],
+    [1.4, 1.4, 1.4],
   ),
   techwoven(
     "olive",
@@ -897,7 +899,8 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       bezel: "#32301f",
       buttons: "#26271e",
     },
-    [0.954, 0.966, 0.968],
+    [1, 1, 1],
+    [1.4, 1.4, 1.4],
   ),
   techwoven(
     "taupe",
@@ -909,7 +912,8 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       bezel: "#413832",
       buttons: "#322e2f",
     },
-    [0.884, 0.977, 0.883],
+    [1, 1, 1],
+    [1.4, 1.4, 1.4],
   ),
   techwoven(
     "chambrayBlue",
@@ -921,7 +925,8 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       bezel: "#343846",
       buttons: "#282e42",
     },
-    [1.031, 1.238, 1.214],
+    [1, 1, 1],
+    [1.4, 1.4, 1.4],
   ),
   techwoven(
     "black",
@@ -933,7 +938,8 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       bezel: "#222223",
       buttons: "#1a1c21",
     },
-    [1.276, 1.36, 1.279],
+    [1, 1, 1],
+    [1.4, 1.4, 1.4],
   ),
 ];
 
@@ -956,14 +962,14 @@ function silicone(
     looks: { Silicone: { color: body, gain }, Silicone_Logo: { color: logo } },
   };
 }
-// Same refit for the silicone body (2026-11-28): body regions 2-7 after the gains, 15-20 before.
+// Same light for the silicone body; the gain slot is kept for a correction against its photo.
 const SILICONE_18_PRO_FINISHES: readonly AccessoryFinish[] = [
-  silicone("magenta", "cmf_case_color_magenta", "MK8T4", "#983b75", "#7b2861", [1.575, 0.988, 1.513]),
-  silicone("burgundy", "cmf_case_color_burgundy", "MK8U4", "#4c2e34", "#3f2a2d", [1.381, 0.84, 1.044]),
-  silicone("olive", "cmf_case_color_olive", "MK8V4", "#7b6e50", "#716549", [1.501, 1.474, 1.319]),
-  silicone("crispBlue", "cmf_case_color_crisp_blue", "MK8W4", "#ccdbe7", "#b5c2d1", [1.479, 1.517, 1.57]),
-  silicone("navyBlue", "cmf_case_color_navy_blue", "MK8X4", "#373a3e", "#2d3034", [0.933, 1.068, 1.163]),
-  silicone("black", "cmf_case_color_black", "MK8Y4", "#363738", "#2c2c2d", [0.957, 0.961, 0.95]),
+  silicone("magenta", "cmf_case_color_magenta", "MK8T4", "#983b75", "#7b2861", [1, 1, 1]),
+  silicone("burgundy", "cmf_case_color_burgundy", "MK8U4", "#4c2e34", "#3f2a2d", [1, 1, 1]),
+  silicone("olive", "cmf_case_color_olive", "MK8V4", "#7b6e50", "#716549", [1, 1, 1]),
+  silicone("crispBlue", "cmf_case_color_crisp_blue", "MK8W4", "#ccdbe7", "#b5c2d1", [1, 1, 1]),
+  silicone("navyBlue", "cmf_case_color_navy_blue", "MK8X4", "#373a3e", "#2d3034", [1, 1, 1]),
+  silicone("black", "cmf_case_color_black", "MK8Y4", "#363738", "#2c2c2d", [1, 1, 1]),
 ];
 
 // FineWoven Wallet with MagSafe (MK9G4-MK9L4, MKV64): one wallet for every MagSafe iPhone. Microtwill: a shared grain

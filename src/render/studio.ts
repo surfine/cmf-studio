@@ -7,6 +7,10 @@ import {
   Box3,
   CustomToneMapping,
   type Group,
+  type Material,
+  type Mesh,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
   NeutralToneMapping,
   type Object3D,
   OrthographicCamera,
@@ -31,7 +35,7 @@ import type {
   ModelSpec,
   PartColors,
 } from "../model/catalog.ts";
-import { applyAccessoryFinish, disposeAccessory, loadAccessory } from "./accessories.ts";
+import { applyAccessoryFinish, disposeAccessory, loadAccessory, useAccessoryLight } from "./accessories.ts";
 import { applyColorRecipe, loadColorRecipe, type RecipeColours } from "./color-recipe.ts";
 import { type CameraPose, cameraPoseForView } from "./framing.ts";
 import { applyFinishes, decodeModelTextures, disposeModel, prepareLiveMaterials } from "./materials.ts";
@@ -154,10 +158,13 @@ export class Studio {
   #lightKind: LightKind = "object";
   /** The lamp near the device (phones only), placed from the camera each frame. */
   #nearLight: PointLight | null = null;
+  /** The Store photos' studio, for accessories only; the device keeps the scene's light. */
+  #accessoryEnv: Texture | null = null;
   readonly #nearLevels: NearLightLevels = NEAR_LIGHT;
   readonly #nearCentre = new Vector3();
   #nearHeight = 0;
   readonly #lightTurn = new Quaternion();
+  readonly #accessoryTurn = new Quaternion();
   /** Accessories over the device by slot (a case, a wallet), kept beside it rather than inside it. */
   readonly #accessories = new Map<AccessorySlot, Group>();
   readonly #accessoryTokens = new Map<AccessorySlot, number>();
@@ -282,12 +289,34 @@ export class Studio {
   #followCamera(): void {
     if (this.#lightKind === "object" || this.#lightKind === "realitykit") {
       this.#scene.environmentRotation.setFromQuaternion(this.#camera.quaternion);
+      this.#aimAccessoryLight();
       return;
     }
     if (this.#lightKind !== "studio") return;
     this.#scene.environmentRotation.setFromQuaternion(lightRotationFor(this.#camera, this.#lightTurn));
     if (this.#nearLight)
       nearLightPosition(this.#nearCentre, this.#nearHeight, this.#camera, this.#nearLevels, this.#nearLight.position);
+  }
+
+  /**
+   * The photos' studio keeps Apple's key upper-left for the viewer, so it turns with the camera (the old studio's
+   * `lightRotationFor`), unlike the object studio's camera-locked environment. Accessories only.
+   */
+  #aimAccessoryLight(): void {
+    if (!this.#accessoryEnv || this.#accessories.size === 0) return;
+    const rotation = lightRotationFor(this.#camera, this.#accessoryTurn);
+    for (const group of this.#accessories.values()) {
+      group.traverse((object) => {
+        const list = Array.isArray((object as Mesh).material)
+          ? ((object as Mesh).material as Material[])
+          : [(object as Mesh).material as Material];
+        for (const material of list) {
+          if (material instanceof MeshPhysicalMaterial || material instanceof MeshStandardMaterial) {
+            material.envMapRotation.setFromQuaternion(rotation);
+          }
+        }
+      });
+    }
   }
 
   // A window that is collapsed or not laid out measures zero, and the aspect
@@ -349,7 +378,11 @@ export class Studio {
     // The environment is aimed by rotation only: Neo is authored Y-up, and
     // turning the studio with it keeps the softbox over the lid. The phones'
     // near lamps are placed from the device's own bounds (studio-light.ts).
-    await this.#useLight(lightKindFor(request.spec));
+    const lightKind = lightKindFor(request.spec);
+    await this.#useLight(lightKind);
+    // Accessories are judged against Apple's Store photos, whose light is the studio scene, not the object studio.
+    this.#accessoryEnv =
+      lightKind === "studio" || lightKind === "ar" ? null : await this.#environment("studio").catch(() => null);
     if (!isCurrent()) {
       disposeModel(next);
       return false;
@@ -449,6 +482,9 @@ export class Studio {
       await applyAccessoryFinish(group, spec, finish, document.baseURI);
       if (!current()) return false;
     }
+    // The photos' studio is dimmer than the object studio at the same intensity; 1.7 met the photos' body levels
+    // (judge.py b1-b4: 5.8-7.0 vs 18-25 at 1.0).
+    useAccessoryLight(group, this.#accessoryEnv, 1.7);
     // The accessory is authored in metres in the device's own frame. Follow the
     // device's placement and turn, but not its scale: the USD loader carries
     // the asset's centimetres there, which would shrink the case a hundredfold.

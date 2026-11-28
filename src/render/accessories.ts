@@ -185,6 +185,24 @@ export async function applyAccessoryFinish(
 }
 
 /**
+ * Lights an accessory with its own environment: the Store photos' fitted studio, over the device's own light. The
+ * material's envMap wins over the scene's, so a case can be lit as the photos were while the phone keeps the
+ * RealityKit-calibrated object studio. A null env returns the accessory to the scene's light.
+ */
+export function useAccessoryLight(group: Object3D, env: Texture | null, intensity = 1): void {
+  group.traverse((object) => {
+    if (!isMesh(object)) return;
+    const list = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of list) {
+      if (!isStandard(material)) continue;
+      material.envMap = env;
+      material.envMapIntensity = intensity;
+      material.needsUpdate = true;
+    }
+  });
+}
+
+/**
  * Keeps a share of an asset's baked vertex shading (COLOR_0): `strength` 1 is the asset as authored, 0 flat. The
  * silicone shell bakes the logo's cast shadow in there, and it read as a wedge beside the logo; the original
  * values are kept so a later strength always starts from the asset, not from the last softening.
