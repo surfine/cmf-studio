@@ -34,7 +34,7 @@ import type {
 import { applyAccessoryFinish, disposeAccessory, loadAccessory } from "./accessories.ts";
 import { applyColorRecipe, loadColorRecipe, type RecipeColours } from "./color-recipe.ts";
 import { type CameraPose, cameraPoseForView } from "./framing.ts";
-import { applyFinishes, disposeModel, prepareLiveMaterials } from "./materials.ts";
+import { applyFinishes, decodeModelTextures, disposeModel, prepareLiveMaterials } from "./materials.ts";
 import { applyNeoHinge } from "./neo-hinge.ts";
 import { loadObjectStudio, type ObjectStudio, useObjectStudioShading } from "./object-studio.ts";
 import { installRealityKitSpecularFilter, installRealityKitToneMapping } from "./realitykit-tone.ts";
@@ -369,6 +369,11 @@ export class Studio {
     const recipe = request.spec.colorRecipe
       ? await loadColorRecipe(new URL(request.spec.colorRecipe.asset, document.baseURI).href, buffer)
       : null;
+    if (!isCurrent()) {
+      disposeModel(next);
+      return false;
+    }
+    await decodeModelTextures(next);
     if (!isCurrent()) {
       disposeModel(next);
       return false;

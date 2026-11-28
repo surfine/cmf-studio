@@ -3,10 +3,12 @@
 import {
   AdditiveBlending,
   Box3,
+  CanvasTexture,
   type Material,
   Mesh,
   MeshPhysicalMaterial,
   type Object3D,
+  SRGBColorSpace,
   type Texture,
   Vector3,
 } from "three";
@@ -22,6 +24,64 @@ const SCREEN_CLEARCOAT = 0.04;
 
 const PART_IN_MATERIAL_NAME =
   /__(frameSide|frame|backGlass|volumeUp|volumeDown|actionOrSim|cameraControl|sideButton|simTray|usbC|screwOrSpeaker|cameraPlate|lid|topCase|bottomCase|keycaps|trackpad)_[^/]+$/;
+
+/** How far a baked colour map's mean channels may spread before it counts as a colourway rather than grain. */
+const BAKED_NEUTRAL_SPREAD = 1.15;
+
+/** The mean colour of a texture's image, sampled small; null when the image is not available. */
+function bakedMapColour(map: Texture): [number, number, number] | null {
+  const image = map.image as CanvasImageSource | undefined;
+  if (!image) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 8;
+  canvas.height = 8;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    red += data[i] ?? 0;
+    green += data[i + 1] ?? 0;
+    blue += data[i + 2] ?? 0;
+  }
+  const count = data.length / 4;
+  return [red / count, green / count, blue / count];
+}
+
+/** The same map in grey, so a neutral texture keeps its shading and brightness and loses its cast. */
+function neutralMap(map: Texture): Texture | null {
+  const image = map.image as CanvasImageSource | undefined;
+  if (!image) return null;
+  const canvas = document.createElement("canvas");
+  const source = image as { width?: number; height?: number };
+  canvas.width = source.width ?? 256;
+  canvas.height = source.height ?? 256;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.drawImage(image, 0, 0);
+  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+  const { data } = pixels;
+  for (let i = 0; i < data.length; i += 4) {
+    const grey = Math.round(0.2126 * (data[i] ?? 0) + 0.7152 * (data[i + 1] ?? 0) + 0.0722 * (data[i + 2] ?? 0));
+    data[i] = grey;
+    data[i + 1] = grey;
+    data[i + 2] = grey;
+  }
+  context.putImageData(pixels, 0, 0);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.flipY = map.flipY;
+  texture.wrapS = map.wrapS;
+  texture.wrapT = map.wrapT;
+  texture.repeat.copy(map.repeat);
+  texture.offset.copy(map.offset);
+  texture.channel = map.channel;
+  texture.needsUpdate = true;
+  return texture;
+}
 
 /** The physical-material fields this module reads; the USD loader makes MeshPhysicalMaterial. */
 type StudioMaterial = Material & Partial<MeshPhysicalMaterial>;
@@ -237,7 +297,20 @@ export function prepareLiveMaterials(
       // part from the finish alone, dropping the map's colour connection; the viewport agrees, and the grain maps
       // (normal, roughness, occlusion) stay. A model with Apple's colour recipe is different: Apple ships a texture
       // per colour there, and its meshes are painted by the recipe before this point.
-      if (!spec.colorRecipe && copy.map && !copy.emissiveMap) copy.map = null;
+      if (!spec.colorRecipe && copy.map && !copy.emissiveMap) {
+        // A neutral map is the shell's own grain and shading (the Air's frosted white, mean 220/231/237): keep it and
+        // tint it with the finish. A coloured map is the served colourway itself (the 17 Pro's orange back glass):
+        // multiplying it would turn every other finish muddy, so drop it and paint from the swatch.
+        const mean = bakedMapColour(copy.map);
+        const spread = mean ? Math.max(...mean) / Math.max(1, Math.min(...mean)) : Number.POSITIVE_INFINITY;
+        if (!mean || spread > BAKED_NEUTRAL_SPREAD) copy.map = null;
+        else {
+          // Keep the neutral map's grain and absolute brightness, drop its cast: a lavender-tinted frosted map would
+          // tint a white finish. The finish colour supplies the hue.
+          const grey = neutralMap(copy.map);
+          if (grey) copy.map = grey;
+        }
+      }
       if (copy.aoMap && spec.bakedOcclusion === false) {
         copy.aoMap = null;
         copy.aoMapIntensity = 0;
@@ -276,6 +349,30 @@ export function applyFinishes(model: Object3D, spec: ModelSpec, parts: PartColor
 function isTexture(value: unknown): value is Texture {
   // Reading an optional flag on an object already checked to be one.
   return typeof value === "object" && value !== null && (value as Partial<Texture>).isTexture === true;
+}
+
+/**
+ * Waits for every texture image the model carries to decode, so a paint decision (a baked map's hue) is made on
+ * real pixels: the loader can resolve while its images are still empty.
+ */
+export async function decodeModelTextures(model: Object3D): Promise<void> {
+  const pending: Promise<void>[] = [];
+  model.traverse((object) => {
+    for (const material of materialsOf(object)) {
+      for (const value of Object.values(material) as unknown[]) {
+        if (!isTexture(value)) continue;
+        const image = value.image as (HTMLImageElement & { decode?: () => Promise<void> }) | undefined;
+        if (image && typeof image.decode === "function" && !image.complete) {
+          pending.push(
+            image.decode().catch(() => {
+              /* A texture that will not decode keeps the served map; nothing else to do. */
+            }),
+          );
+        }
+      }
+    }
+  });
+  await Promise.all(pending);
 }
 
 /** Frees a model's geometry, materials and textures. */

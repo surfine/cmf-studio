@@ -218,6 +218,10 @@ const IPHONE_17_MESH_PARTS: MeshParts = Object.freeze({
   ohRsmdOpfcWOasQ: "cameraControl",
   kQtKvBruXjVcFqZ: "cameraControl",
   tXyqmuCYyFmMJhw: "simTray",
+  // The back glass panels themselves: the position classifier left the two matte glass panels unpainted, so the
+  // served colourway (lavender) showed through every finish.
+  XQAldHsTOACtLpe: "backGlass",
+  zXwBEUuCDmztBQJ: "backGlass",
   // The camera plateau is the back glass here (matte, metallic 0-0.1, roughness 1, the model's own texture), and it
   // was unpainted: on a white back it kept the served colourway's lavender. The polished plate over it follows too.
   uVoCFRVwWuFdaPS: "backGlass",

@@ -16,7 +16,7 @@ import type {
 /** The window's app in the manifest: the desk checks the hello against it. */
 export const APP_ID = "cmfStudio";
 export const WINDOW_NAME = "cmfStudio";
-export const APP_VERSION = "1.1.0";
+export const APP_VERSION = "1.1.1";
 
 export type { BridgeClient } from "./types.ts";
 
