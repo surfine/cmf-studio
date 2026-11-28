@@ -3,12 +3,20 @@
 // adapter answers state and files itself, and desk services are unavailable.
 
 import type { Language } from "../strings/index.ts";
-import type { Appearance, BridgeClient, CmfCapabilities, CmfExportResult, MenuState, SuspendCause } from "./types.ts";
+import type {
+  Appearance,
+  BridgeClient,
+  CmfCapabilities,
+  CmfExportResult,
+  Launch,
+  MenuState,
+  SuspendCause,
+} from "./types.ts";
 
 /** The window's app in the manifest: the desk checks the hello against it. */
 export const APP_ID = "cmfStudio";
 export const WINDOW_NAME = "cmfStudio";
-export const APP_VERSION = "1.0.1";
+export const APP_VERSION = "1.1.0";
 
 export type { BridgeClient } from "./types.ts";
 
@@ -106,4 +114,15 @@ export function onLanguage(client: BridgeClient, listener: (language: Language) 
 
 export function setTitle(client: BridgeClient, title: string): void {
   client.setTitle(title);
+}
+
+/** The outfit code a launch carries, or "". */
+export function launchOutfit(launch: Launch | null | undefined): string {
+  const outfit = launch?.options?.outfit;
+  return typeof outfit === "string" ? outfit : "";
+}
+
+/** A desk link that arrives while the window is already open. */
+export function onLaunch(client: BridgeClient, listener: (launch: Launch | null) => void): () => void {
+  return client.on("launch.changed", ({ launch }) => listener(launch));
 }

@@ -3,3 +3,6 @@ dist/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# RealityKit studio light, generated locally from macOS (tooling/cmf-realitykit-ibl.mjs); a system resource, never shipped
+public/assets/environment/rk-objectmode.hdr

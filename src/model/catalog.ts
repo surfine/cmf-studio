@@ -62,6 +62,24 @@ export interface ModelSpec {
   readonly views?: readonly NamedAngle[] | Readonly<Record<string, readonly CameraView[]>>;
   /** A rotation about Y applied before framing, for an asset authored facing the other way. */
   readonly spin?: number;
+  /**
+   * False drops the asset's baked occlusion atlas. Phones keep theirs: it is the
+   * contact shading around lens rings and camera bumps. The MacBook Neo's turns
+   * its silver chamfers black in the live frame (checked 2026-11-27).
+   */
+  readonly bakedOcclusion?: false;
+  /**
+   * Multiplies the normal maps of the parts the reader paints: the blasted
+   * metal's grain. Apple's maps are authored for close AR viewing; at the
+   * studio's scale the 18 Pro's plateau carried 2.6x less fine detail than
+   * Store photo MKD54 (measured 2026-11-27).
+   */
+  readonly surfaceRelief?: number;
+  /**
+   * Apple's own colours: the model's Color variant set as data (tooling/cmf-color-recipe.mjs), and which Apple
+   * variant each finish is. Meshes the recipe names take Apple's values for their part's finish instead of a tint.
+   */
+  readonly colorRecipe?: { readonly asset: string; readonly variants: Readonly<Record<string, string>> };
 }
 
 // Only finishes Apple actually shipped on the part. Hexes are sampled from
@@ -98,6 +116,12 @@ const IPHONE_18_PRO_MESH_PARTS: MeshParts = Object.freeze({
   uzPNjLhCsKQHKkA: "cameraControl",
   tSzbeyqDWPqajtE: "backGlass",
   lHgsWfYosJjEHHx: "backGlass",
+  // The three lens rings are anodised body, like the frame (see IPHONE_17_PARTS),
+  // but their obfuscated material names reach no part, so they stayed silver
+  // on every finish. Name them here.
+  LkVIMuvQdyqClrs: "frame",
+  jqYpZXBXqpFfXIv: "frame",
+  NcBqtfiyUjLPtgA: "frame",
 });
 const IPHONE_17E_COLORS: readonly Finish[] = [
   { id: "black17e", hex: "#4a4e51", labelKey: "cmf_color_black17e" },
@@ -194,6 +218,21 @@ const IPHONE_17_MESH_PARTS: MeshParts = Object.freeze({
   ohRsmdOpfcWOasQ: "cameraControl",
   kQtKvBruXjVcFqZ: "cameraControl",
   tXyqmuCYyFmMJhw: "simTray",
+  // The camera plateau is the back glass here (matte, metallic 0-0.1, roughness 1, the model's own texture), and it
+  // was unpainted: on a white back it kept the served colourway's lavender. The polished plate over it follows too.
+  uVoCFRVwWuFdaPS: "backGlass",
+  HeNPsoEZKmtCOii: "backGlass",
+  zEmCGugraNpTuDp: "backGlass",
+  SrdxwYrWcnzebHO: "backGlass",
+  // The lens rings are polished rings in the same finish (the served colourway's lavender showed through them).
+  YbJRQdBkQEpPjQN: "backGlass",
+  WWcmrXRzlmrATjW: "backGlass",
+  RxdTCDCSeCFcZzF: "backGlass",
+  RxRDralYbcQWeYc: "backGlass",
+  // The Apple logo is printed in the glass and takes the glass's finish (in the served model it is an unpainted
+  // die, so it kept the one colourway's own tone: an orange apple on a blue phone).
+  ZLXgogwlvcjvQYL: "backGlass",
+  FhMDqUSyAxtVsjN: "backGlass",
 });
 const IPHONE_17_PRO_MESH_PARTS: MeshParts = Object.freeze({
   MurNHnRHsVHWaxp: "actionButton",
@@ -205,12 +244,17 @@ const IPHONE_17_PRO_MESH_PARTS: MeshParts = Object.freeze({
   AepdVkPZeAmapGK: "cameraControl",
   gCMlCSdRJrizepS: "backGlass",
   vDwikmBvgqpSImF: "backGlass",
+  // The Apple logo, printed in the same glass (see iPhone 17's map).
+  TqzMEiskVyWdFvm: "backGlass",
+  vmIWkrgpdvorqPu: "backGlass",
 });
 const IPHONE_17E_MESH_PARTS: MeshParts = Object.freeze({
   MNFvcyIPvJHZGho: "actionButton",
   wvehvZgKSiHShKe: "volumeUp",
   grjpZqMAFshUbYL: "volumeDown",
   bAdaiwDyPNSIOTz: "sideButton",
+  pKZJMpxsJwUFnYV: "backGlass",
+  dJyjKIAUQlaAYMi: "backGlass",
 });
 const IPHONE_AIR_MESH_PARTS: MeshParts = Object.freeze({
   YkCTFFnfNRTcvhu: "actionButton",
@@ -220,6 +264,17 @@ const IPHONE_AIR_MESH_PARTS: MeshParts = Object.freeze({
   zvTKDcDzjwBqPXl: "cameraControl",
   oeeuEHMiwxuyjiE: "cameraControl",
   mKggmceRYtWVyLb: "cameraControl",
+  // The back glass is three stacked matte panels plus the camera plateau; the loader's position classifier read the
+  // two outer panels as frame (so "Back glass" painted nothing and a mixed finish left the plate a colour of its
+  // own). In the served model all four bind the same kind of material as the glass: metallic 0-0.1, roughness 1,
+  // one diffuse texture, at the back of the device.
+  avktKcFMCgBNWOI: "backGlass",
+  OJRMWDmWznngIRa: "backGlass",
+  wHKyuAabmeAwaeb: "backGlass",
+  dEcmASnLvGrJiuv: "backGlass",
+  // The Apple logo printed on the glass and its polished layer: tone-on-tone, not the one colourway's own.
+  oeWFFFwCGUtLkFS: "backGlass",
+  BMVfnAXlrcLBoyG: "backGlass",
 });
 const MACBOOK_NEO_MESH_PARTS: MeshParts = Object.freeze({
   // lid (display assembly)
@@ -554,11 +609,10 @@ export const MODELS: readonly ModelSpec[] = [
     // the line-up, under the same shared EXR environment, with the mesh map
     // below standing in for the scene's material names.
     //
-    // Its geometry is authored facing the other way: the studio's back view
-    // showed its blank front, which is the one face a finish is never judged
-    // from. Every other phone arrives facing the same way, so this is a fact
-    // about this asset rather than a rule about the studio.
-    spin: Math.PI,
+    // It once needed a half turn (spin: Math.PI) because the desk's copy was
+    // authored facing the other way. The package's copy is not: with the turn,
+    // "Front" showed the camera and "Back" the screen (checked 2026-11-27 in the
+    // built app). It faces forward like every other phone, so no spin.
     labelKey: "cmf_model_iphone_18_pro",
     colors: IPHONE_18_PRO_COLORS,
     parts: IPHONE_17_PRO_PARTS,
@@ -570,6 +624,11 @@ export const MODELS: readonly ModelSpec[] = [
     ),
     presetLabelKeys: Object.fromEntries(IPHONE_18_PRO_COLORS.map((color) => [color.id, color.labelKey])),
     meshParts: IPHONE_18_PRO_MESH_PARTS,
+    // The flattened model is Apple's Silver; the other three colours come from the same file's Color variant set.
+    colorRecipe: {
+      asset: "assets/iphone-18-pro.colors.json",
+      variants: { silver18Pro: "Silver", burgundy18Pro: "Burgundy", glacier18Pro: "Glacier", black18Pro: "Black" },
+    },
   },
   {
     id: "iphone-duo",
@@ -675,6 +734,7 @@ export const MODELS: readonly ModelSpec[] = [
   {
     id: "macbook-neo",
     labelKey: "cmf_model_macbook_neo",
+    bakedOcclusion: false,
     motion: "neo",
     asset: "assets/macbook-neo-open.usdz",
     poses: [
@@ -695,4 +755,270 @@ export const MODELS: readonly ModelSpec[] = [
   },
 ];
 export const DEFAULT_MODEL_ID = "iphone-17-standard";
+
+// ---- accessories ------------------------------------------------------------
+// An accessory is a separate model laid over a device in a slot (iPhone 12
+// Studio's "case" and "wallet" tabs). One shared geometry per accessory; a
+// finish only changes what its named materials look like, so a new colour
+// costs a few numbers or two images, not a mesh.
+
+/** Where an accessory sits: one case at a time, and a wallet on its back. */
+export type AccessorySlot = "case" | "wallet";
+
+/**
+ * What one named material of an accessory's GLB looks like. Unset fields keep
+ * the GLB's own values. Sheen and transmission make it a physical material.
+ */
+export interface AccessoryLook {
+  /** Base colour, sRGB hex. */
+  readonly color?: string;
+  /** Colour image relative to the accessory's folder (keeps the GLB's UV transform). */
+  readonly map?: string;
+  readonly roughness?: number;
+  /** Strength of the specular lobe (makes it a physical material). */
+  readonly specularIntensity?: number;
+  /** Share of what is behind that the surface takes away (with reflectionOnly) or alpha. */
+  readonly opacity?: number;
+  /** Clear plastic drawn as its reflection alone, added over what is behind it, which loses only `opacity`. */
+  readonly reflectionOnly?: boolean;
+}
+
+export type AccessoryLooks = Readonly<Record<string, AccessoryLook>>;
+
+export interface AccessoryFinish {
+  readonly id: string;
+  readonly labelKey: StringKey;
+  /** The swatch shown in the chooser. */
+  readonly hex: string;
+  /** Apple's part number (US Store, ZM/A); the Store photo it is judged against. */
+  readonly part: string;
+  /** Per material name: what this finish changes. */
+  readonly looks: AccessoryLooks;
+}
+
+export interface AccessorySpec {
+  readonly id: string;
+  readonly slot: AccessorySlot;
+  readonly labelKey: StringKey;
+  /** Devices it fits. */
+  readonly fits: readonly string[];
+  /** Folder holding the geometry and every finish's images. */
+  readonly folder: string;
+  /** The geometry file in that folder. */
+  readonly model: string;
+  /** Looks shared by every finish (the material's physics); a finish's own looks win. */
+  readonly looks?: AccessoryLooks;
+  /** A case: how far its back stands off the device's back (metres); a wallet rides on it. */
+  readonly backLift?: number;
+  /**
+   * Share of the GLB's baked vertex shading (COLOR_0) to keep: 1 or unset is the asset as authored, 0 flattens the
+   * shell. The silicone case bakes its contact shadows and the cast shadow of the logo in there; that shadow read
+   * as a hard wedge beside the logo at this size.
+   */
+  readonly vertexColourStrength?: number;
+  readonly finishes: readonly AccessoryFinish[];
+}
+
+/** Every case for the iPhone 18 Pro shares one shell (its Store silhouettes agree within 0.2 %): its back stands
+ * 1.6 mm off the phone's back glass (4.38 -> 5.975 mm from the mid-plane). */
+const CASE_18_PRO_BACK_LIFT = 0.0016;
+
+// TechWoven Case with MagSafe for iPhone 18 Pro. Geometry built from the
+// licensed body model and Apple's dimensional drawing; textures and trim
+// sampled from Apple's Store photos (MKD14-MKD64); names from the Store
+// (en: apple.com, zh: apple.com.cn). Rim sampled from the photos, then x1.2:
+// the app's studio light read it 23 % dark (2026-11-27).
+function techwoven(
+  id: string,
+  labelKey: StringKey,
+  hex: string,
+  part: string,
+  trim: { rim: string; bezel: string; buttons: string },
+): AccessoryFinish {
+  const weave = { map: `${part}_weave.webp` };
+  return {
+    id,
+    labelKey,
+    hex,
+    part,
+    looks: {
+      TechWoven_ChambrayBlue: weave,
+      TechWoven_Pressed: weave,
+      TechWoven_Groove: weave,
+      TechWoven_SideKnit: { map: `${part}_knit.webp` },
+      Rim: { color: trim.rim },
+      Bezel: { color: trim.bezel },
+      Buttons: { color: trim.buttons },
+    },
+  };
+}
+const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
+  techwoven("burgundy", "cmf_case_color_burgundy", "#663738", "MKD14", {
+    rim: "#582e37",
+    bezel: "#3a1d23",
+    buttons: "#2c1821",
+  }),
+  techwoven("mulberry", "cmf_case_color_mulberry", "#763b50", "MKD24", {
+    rim: "#672843",
+    bezel: "#43192c",
+    buttons: "#341529",
+  }),
+  techwoven("olive", "cmf_case_color_olive", "#5d573a", "MKD34", {
+    rim: "#4c4a30",
+    bezel: "#32301f",
+    buttons: "#26271e",
+  }),
+  techwoven("taupe", "cmf_case_color_taupe", "#766c5e", "MKD44", {
+    rim: "#62594d",
+    bezel: "#413832",
+    buttons: "#322e2f",
+  }),
+  techwoven("chambrayBlue", "cmf_case_color_chambray_blue", "#616a77", "MKD54", {
+    rim: "#4f586c",
+    bezel: "#343846",
+    buttons: "#282e42",
+  }),
+  techwoven("black", "cmf_case_color_black", "#413f3f", "MKD64", {
+    rim: "#353636",
+    bezel: "#222223",
+    buttons: "#1a1c21",
+  }),
+];
+
+// Silicone Case with MagSafe for iPhone 18 Pro (MK8T4-MK8Y4). One silicone body (shell, camera lip, button covers,
+// Camera Control surround) and a flush logo. Body and logo colours fitted in the built app, two rounds, against each
+// colour's Store photo (back regions b1-b4 and the logo, linear ratio per channel; 2026-11-27).
+function silicone(id: string, labelKey: StringKey, part: string, body: string, logo: string): AccessoryFinish {
+  return { id, labelKey, hex: body, part, looks: { Silicone: { color: body }, Silicone_Logo: { color: logo } } };
+}
+const SILICONE_18_PRO_FINISHES: readonly AccessoryFinish[] = [
+  silicone("magenta", "cmf_case_color_magenta", "MK8T4", "#983b75", "#7b2861"),
+  silicone("burgundy", "cmf_case_color_burgundy", "MK8U4", "#4c2e34", "#3f2a2d"),
+  silicone("olive", "cmf_case_color_olive", "MK8V4", "#7b6e50", "#716549"),
+  silicone("crispBlue", "cmf_case_color_crisp_blue", "MK8W4", "#ccdbe7", "#b5c2d1"),
+  silicone("navyBlue", "cmf_case_color_navy_blue", "MK8X4", "#373a3e", "#2d3034"),
+  silicone("black", "cmf_case_color_black", "MK8Y4", "#363738", "#2c2c2d"),
+];
+
+// FineWoven Wallet with MagSafe (MK9G4-MK9L4, MKV64): one wallet for every MagSafe iPhone. Microtwill: a shared grain
+// image under a per-colour fabric, a darker pressed logo and crease, and the stitching cord. Fitted in the app against
+// each colour's Store photo (pocket regions, stitch line); matte: a sheen lobe scored worse once albedo was fitted
+// (11.8 vs 13.4 over six colours).
+function wallet(
+  id: string,
+  labelKey: StringKey,
+  part: string,
+  tone: { fabric: string; pressed: string; groove: string; stitch: string },
+): AccessoryFinish {
+  return {
+    id,
+    labelKey,
+    hex: tone.fabric,
+    part,
+    looks: {
+      FineWoven: { color: tone.fabric },
+      FineWoven_Pressed: { color: tone.pressed },
+      FineWoven_Groove: { color: tone.groove },
+      Stitch: { color: tone.stitch },
+    },
+  };
+}
+const FINEWOVEN_WALLET_FINISHES: readonly AccessoryFinish[] = [
+  wallet("magenta", "cmf_case_color_magenta", "MK9G4", {
+    fabric: "#a63587",
+    pressed: "#9d3282",
+    groove: "#7e2566",
+    stitch: "#661952",
+  }),
+  wallet("burgundy", "cmf_case_color_burgundy", "MK9H4", {
+    fabric: "#6a404c",
+    pressed: "#643d47",
+    groove: "#4f2f39",
+    stitch: "#3f2029",
+  }),
+  wallet("wildflowerBlue", "cmf_wallet_color_wildflower_blue", "MK9J4", {
+    fabric: "#839abc",
+    pressed: "#7d92b4",
+    groove: "#62748f",
+    stitch: "#4a5b72",
+  }),
+  wallet("darkOlive", "cmf_wallet_color_dark_olive", "MK9K4", {
+    fabric: "#7a6f4f",
+    pressed: "#726a4c",
+    groove: "#5b533b",
+    stitch: "#443d2b",
+  }),
+  wallet("black", "cmf_case_color_black", "MK9L4", {
+    fabric: "#59595a",
+    pressed: "#565658",
+    groove: "#434344",
+    stitch: "#303031",
+  }),
+  wallet("navy", "cmf_wallet_color_navy", "MKV64", {
+    fabric: "#444859",
+    pressed: "#414454",
+    groove: "#323543",
+    stitch: "#252935",
+  }),
+];
+
+export const ACCESSORIES: readonly AccessorySpec[] = [
+  {
+    id: "techwoven-case-18-pro",
+    slot: "case",
+    labelKey: "cmf_case_techwoven",
+    fits: ["iphone-18-pro"],
+    folder: "assets/accessories/iphone-18-pro-techwoven/",
+    model: "case.glb",
+    backLift: CASE_18_PRO_BACK_LIFT,
+    finishes: TECHWOVEN_18_PRO_FINISHES,
+  },
+  {
+    id: "silicone-case-18-pro",
+    slot: "case",
+    labelKey: "cmf_case_silicone",
+    fits: ["iphone-18-pro"],
+    folder: "assets/accessories/iphone-18-pro-silicone/",
+    model: "case.glb",
+    // Roughness swept in the app: 0.55 / 0.7 / 0.85 -> 15.6 / 14.3 / 13.4 (three colours); 0.85 kept.
+    looks: { Silicone: { roughness: 0.85 }, Silicone_Logo: { roughness: 0.7 } },
+    // Its COLOR_0 bake is the shell's contact shading, and the logo's cast shadow is a wedge to the logo's right.
+    // 0.6 still read as that wedge beside the logo; 0.35 leaves the emboss's soft trace and the shell's shading.
+    vertexColourStrength: 0.35,
+    backLift: CASE_18_PRO_BACK_LIFT,
+    finishes: SILICONE_18_PRO_FINISHES,
+  },
+  {
+    id: "clear-case-18-pro",
+    slot: "case",
+    labelKey: "cmf_case_clear",
+    fits: ["iphone-18-pro"],
+    folder: "assets/accessories/iphone-18-pro-clear/",
+    model: "case.glb",
+    // Clear polycarbonate as its reflection plus a 5 % loss per surface. three's transmission pass leaves out the
+    // phone's own transparent glass (the back read grey-dark: 20.6); an alpha blend stacked a milky veil over the walls;
+    // reflection-only matched the Store photos best (18.0 over four phone colours). White print fitted to the photo.
+    looks: {
+      Clear: { reflectionOnly: true, opacity: 0.05, specularIntensity: 0.35, roughness: 0.05 },
+      MagSafe_Print: { color: "#f4f4f4" },
+      MagSafe_Logo: { color: "#dadada" },
+    },
+    backLift: CASE_18_PRO_BACK_LIFT,
+    finishes: [{ id: "clear", labelKey: "cmf_case_color_clear", hex: "#e8ecef", part: "MKDU4", looks: {} }],
+  },
+  {
+    id: "finewoven-wallet",
+    slot: "wallet",
+    labelKey: "cmf_wallet_finewoven",
+    fits: ["iphone-18-pro"],
+    folder: "assets/accessories/finewoven-wallet/",
+    model: "wallet.glb",
+    looks: {
+      FineWoven: { map: "grain.webp", roughness: 0.85 },
+      FineWoven_Pressed: { map: "grain.webp", roughness: 0.8 },
+      FineWoven_Groove: { map: "grain.webp", roughness: 0.85 },
+    },
+    finishes: FINEWOVEN_WALLET_FINISHES,
+  },
+];
 export const MODEL_ALIASES: Readonly<Record<string, string>> = Object.freeze({ "iphone-17-pro-max": "iphone-17-pro" });

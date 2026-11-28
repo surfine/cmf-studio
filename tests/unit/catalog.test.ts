@@ -93,13 +93,14 @@ describe("assets and views", () => {
     expect(viewsFor(neo, "open")[0]?.name).toBe("motion");
   });
 
-  it("the Duo is the scene viewer with named angles; the 18 Pro is a three.js model turned to face forward", () => {
+  it("the Duo is the scene viewer with named angles; the 18 Pro is a three.js model that already faces forward", () => {
     const duo = spec("iphone-duo");
     expect(duo.renderer).toBe("lotus");
     expect(viewsFor(duo, "half").map((view) => view.name)).toEqual(["front", "back", "left", "right"]);
     const pro18 = spec("iphone-18-pro");
     expect(pro18.renderer).toBeUndefined();
-    expect(pro18.spin).toBe(Math.PI);
+    // A half turn here swapped its Front and Back views.
+    expect(pro18.spin ?? 0).toBe(0);
   });
 
   it("every three.js device's views are camera views with a usable frame", () => {

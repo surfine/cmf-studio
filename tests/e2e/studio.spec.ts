@@ -20,8 +20,11 @@ async function modelShown(root: Root): Promise<void> {
   await expect(canvas(root)).toBeVisible();
 }
 
+/** The device pill opens a sheet of every device; a card chooses one. */
 async function chooseModel(root: Root, id: string): Promise<void> {
-  await root.locator("[data-cmf-model]").selectOption(id);
+  await root.locator("[data-cmf-model]").click();
+  await root.locator(`[data-cmf-device="${id}"]`).click();
+  await expect(root.locator("[data-cmf-device-sheet]")).toBeHidden();
 }
 
 /** Waits until the stage stops changing (the camera's move has settled). */
@@ -89,6 +92,85 @@ test.describe("on its own page", () => {
     expect(await settled(page, stage(page)), "a finish repaints the model").not.toBe(last);
   });
 
+  test("cases go on one at a time, the wallet stacks on any of them, and the choice is kept", async ({ page }) => {
+    await page.goto("./?lang=en");
+    await modelShown(page);
+    // Only a device an accessory fits offers the strips.
+    await expect(page.locator("[data-cmf-case]")).toHaveCount(0);
+    await expect(page.locator("[data-cmf-wallet]")).toHaveCount(0);
+    await chooseModel(page, "iphone-18-pro");
+    await expect(status(page)).toHaveText(/Model updated/, LOAD);
+    await expect(page.locator('[data-cmf-case="none"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-cmf-wallet="none"]')).toHaveAttribute("aria-pressed", "true");
+    const bare = await settled(page, stage(page));
+
+    // A tile names a case type and a colour; choosing it from the front turns the device to its back.
+    await expect(page.locator('[data-cmf-view="01-front"]')).toHaveAttribute("aria-pressed", "true");
+    await page.locator('[data-cmf-case="techwoven-case-18-pro/olive"]').click();
+    await expect(status(page)).toHaveText(/Case on: TechWoven.*Olive/, LOAD);
+    await expect(page.locator('[data-cmf-view="02-back"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".cmf-build-more")).toContainText("TechWoven Case with MagSafe · Olive");
+    const techwoven = await settled(page, stage(page));
+    expect(techwoven, "the case changes the picture").not.toBe(bare);
+
+    // Another type replaces it: one case at a time.
+    await page.locator('[data-cmf-case="silicone-case-18-pro/olive"]').click();
+    await expect(status(page)).toHaveText(/Case on: Silicone.*Olive/, LOAD);
+    await expect(page.locator('[data-cmf-case][aria-pressed="true"]')).toHaveCount(1);
+    const silicone = await settled(page, stage(page));
+    expect(silicone, "a silicone case is not the woven one").not.toBe(techwoven);
+
+    // The wallet snaps on over the case.
+    await page.locator('[data-cmf-wallet="navy"]').click();
+    await expect(status(page)).toHaveText(/Wallet on: .*Navy/, LOAD);
+    const stacked = await settled(page, stage(page));
+    expect(stacked, "the wallet shows over the case").not.toBe(silicone);
+
+    // The clear case; the wallet stays on.
+    await page.locator('[data-cmf-case="clear-case-18-pro/clear"]').click();
+    await expect(status(page)).toHaveText(/Case on: Clear/, LOAD);
+    await expect(page.locator('[data-cmf-wallet="navy"]')).toHaveAttribute("aria-pressed", "true");
+    const clear = await settled(page, stage(page));
+    expect(clear, "the clear case repaints under the wallet").not.toBe(stacked);
+
+    // Both survive a reload.
+    await page.reload();
+    await modelShown(page);
+    await expect(page.locator('[data-cmf-case="clear-case-18-pro/clear"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-cmf-wallet="navy"]')).toHaveAttribute("aria-pressed", "true");
+
+    // Case off: the wallet now sits on the bare back. Wallet off: the bare device.
+    await page.locator('[data-cmf-case="none"]').click();
+    await expect(status(page)).toHaveText(/Case off/);
+    const walletOnly = await settled(page, stage(page));
+    expect(walletOnly, "the wallet stays on the bare device").not.toBe(bare);
+    await page.locator('[data-cmf-wallet="none"]').click();
+    await expect(status(page)).toHaveText(/Wallet off/);
+    expect(await settled(page, stage(page)), "None leaves the bare device").not.toBe(walletOnly);
+  });
+
+  test("every tile in the strips is a real render, and a finish tile repaints the device", async ({ page }) => {
+    await page.goto("./?lang=en");
+    await modelShown(page);
+    await chooseModel(page, "iphone-18-pro");
+    await expect(status(page)).toHaveText(/Model updated/, LOAD);
+    const pictures = page.locator(".cmf-strip img");
+    // Four finishes; the bare device under each None; every case colour; every wallet colour.
+    await expect(pictures).toHaveCount(4 + 1 + 13 + 1 + 6);
+    for (const image of await pictures.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect
+        .poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0))
+        .toBe(true);
+    }
+    await expect(page.locator(".cmf-tile-swatch")).toHaveCount(0);
+    const before = await settled(page, stage(page));
+    await page.locator('[data-cmf-preset="glacier18Pro"]').click();
+    await expect(page.locator('[data-cmf-preset="glacier18Pro"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-cmf-selection-summary]")).toHaveText("Glacier");
+    expect(await settled(page, stage(page)), "a finish tile repaints the device").not.toBe(before);
+  });
+
   test("a device that fails to load leaves the last working model on screen", async ({ page }) => {
     await page.goto("./?lang=en");
     await modelShown(page);
@@ -103,13 +185,82 @@ test.describe("on its own page", () => {
     expect(await settled(page, stage(page))).toBe(before);
   });
 
-  test("on a phone the toolbar uses its short labels", async ({ page }) => {
+  test("on a phone one category shows at a time, in a strip that swipes", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("./?lang=en");
-    for (const id of ["reset-view", "export", "export-views"]) {
-      await expect(page.locator(`[data-cmf-${id}] .mobile-control-short`)).toBeVisible();
-      await expect(page.locator(`[data-cmf-${id}] .mobile-control-long`)).toBeHidden();
+    await modelShown(page);
+    await chooseModel(page, "iphone-18-pro");
+    await expect(status(page)).toHaveText(/Model updated/, LOAD);
+    const tabs = page.locator("[data-cmf-tab]");
+    await expect(tabs).toHaveText(["Finish", "Case", "Wallet", "Each Part"]);
+    await expect(page.locator('[data-section="finish"]')).toBeVisible();
+    await expect(page.locator('[data-section="case"]')).toBeHidden();
+    await page.locator('[data-cmf-tab="case"]').click();
+    await expect(page.locator('[data-cmf-tab="case"]')).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator('[data-section="finish"]')).toBeHidden();
+    const strip = page.locator('[data-section="case"] .cmf-strip');
+    // One row that scrolls sideways, not a grid that pushes the product off the screen.
+    expect(await strip.evaluate((element) => element.scrollWidth > element.clientWidth + 100)).toBe(true);
+    await page.locator('[data-cmf-case="silicone-case-18-pro/black"]').click();
+    await expect(status(page)).toHaveText(/Case on: Silicone.*Black/, LOAD);
+    // The chosen tile is brought into the strip's view; the page itself does not scroll sideways.
+    await expect
+      .poll(async () => {
+        const box = await page.locator('[data-cmf-case="silicone-case-18-pro/black"]').boundingBox();
+        return Boolean(box && box.x >= 0 && box.x + box.width <= 390);
+      })
+      .toBe(true);
+    expect(await page.evaluate(() => document.scrollingElement?.scrollLeft ?? 0)).toBe(0);
+    // The product keeps the larger part of the screen.
+    const stageBox = await stage(page).boundingBox();
+    expect(stageBox?.height ?? 0).toBeGreaterThan(300);
+    // Every file action stays reachable.
+    for (const id of ["reset-view", "export", "export-views", "share"]) {
+      await expect(page.locator(`[data-cmf-${id}]`)).toBeVisible();
     }
+  });
+
+  test("a shared outfit opens as made, read-only, until it is remixed", async ({ page }) => {
+    // iPhone 18 Pro in Glacier, Silicone Case in Crisp Blue, Navy wallet, on the rear hero view.
+    await page.goto("./?lang=en&outfit=1BADDDDDDDDDCEBGe");
+    await expect(page.locator("[data-cmf-shared]")).toBeVisible(LOAD);
+    await modelShown(page);
+    await expect(page.locator("[data-cmf-model]")).toHaveText("iPhone 18 Pro / Max");
+    await expect(page.locator("[data-cmf-model]")).toBeDisabled();
+    await expect(page.locator("[data-cmf-selection-summary]")).toHaveText("Glacier");
+    await expect(page.locator('[data-cmf-case="silicone-case-18-pro/crispBlue"]')).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.locator('[data-cmf-wallet="navy"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-cmf-view="03-rear-hero"]')).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator('[data-cmf-case="none"]')).toBeDisabled();
+    await expect(page.locator('[data-cmf-preset="black18Pro"]')).toBeDisabled();
+    // Looking is allowed: views still turn the device.
+    await page.locator('[data-cmf-view="01-front"]').click();
+    await expect(page.locator('[data-cmf-view="01-front"]')).toHaveAttribute("aria-pressed", "true");
+    await page.locator("[data-cmf-remix]").click();
+    await expect(page.locator("[data-cmf-shared]")).toHaveCount(0);
+    await expect(page.locator('[data-cmf-case="none"]')).toBeEnabled();
+    await expect(page.locator("[data-cmf-model]")).toBeEnabled();
+  });
+
+  test("the device sheet shows every device as a picture and closes with Escape", async ({ page }) => {
+    await page.goto("./?lang=en");
+    await modelShown(page);
+    await page.locator("[data-cmf-model]").click();
+    const sheet = page.locator("[data-cmf-device-sheet]");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator("[data-cmf-device]")).toHaveCount(7);
+    await expect(sheet.locator('[data-cmf-device="iphone-17-standard"]')).toHaveAttribute("aria-current", "true");
+    for (const image of await sheet.locator("img").all()) {
+      await expect
+        .poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0))
+        .toBe(true);
+    }
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(page.locator("[data-cmf-model]")).toBeFocused();
   });
 
   test("the MacBook's lid opens and closes", async ({ page }) => {
@@ -124,7 +275,7 @@ test.describe("on its own page", () => {
     await expect.poll(async () => Number(await fold.inputValue()), { timeout: 30_000 }).not.toBe(start);
     await expect(page.locator(".cmf-motion-play")).toHaveText("Play", { timeout: 30_000 });
     expect(await settled(page, stage(page)), "the lid moved").not.toBe(before);
-    await page.locator("[data-cmf-pose]").selectOption("half");
+    await page.locator('[data-cmf-pose="half"]').click();
     await expect(page.locator(".cmf-motion-controls output")).toHaveText("50%", { timeout: 30_000 });
   });
 
@@ -138,11 +289,11 @@ test.describe("on its own page", () => {
     await expect(viewer).toBeVisible();
     // The scene viewer is its own document; its picture is the frame's.
     const before = await settled(page, viewer);
-    await page.locator("[data-cmf-pose]").selectOption("open");
+    await page.locator('[data-cmf-pose="open"]').click();
     await expect(page.locator(".cmf-motion-controls output")).toHaveText("100%", { timeout: 30_000 });
     expect(await settled(page, viewer), "the Duo unfolded").not.toBe(before);
     await expect(page.locator("[data-cmf-export]")).toBeDisabled();
-    // The fold video is the other thing Play produces: it sits on Play's row.
+    // The fold video is the other thing Play produces: it sits beside Play.
     await expect(page.locator(".cmf-motion-controls .cmf-duo-video")).toBeEnabled();
   });
 

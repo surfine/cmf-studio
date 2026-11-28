@@ -42,6 +42,7 @@ npm run test:e2e   # 用 Playwright 测 `vite preview` 出来的构建
 | `service.request` `cmf.exportUsdz` | 服务器生成，仅在取不到模型文件时使用 |
 | `menu.command`、`menu.state` | 文件、配方、视图三个菜单，当前视角打勾 |
 | `lifecycle.suspend` / `resume` / `dispose` | 窗口离开时停下渲染循环 |
+| `welcome.launch` / `launch.changed` | 搭配链接（`?launch=cmf-studio&outfit=…`），以只读打开，改一版后才归自己 |
 
 USDZ 导出在浏览器里由随包的模型完成。服务器路径（`cmf.exportUsdz`）只是后备，需要提供这项服务的宿主桌面；没有它、又取不到模型文件时，导出不可用。
 

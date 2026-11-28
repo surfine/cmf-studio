@@ -3,9 +3,15 @@
 // memory, records exported files and menu state, and answers the two CMF
 // services the way the test asks.
 
+import { readFileSync } from "node:fs";
+
 import type { Page } from "@playwright/test";
 
 export const HOST_PATH = "/__cmf-test-host.html";
+
+// A real desk refuses a hello whose version is not the pinned app's; this
+// stand-in reads the same manifest so a version bump stays a one-file change.
+const MANIFEST_VERSION = (JSON.parse(readFileSync("public/app.manifest.json", "utf8")) as { version: string }).version;
 
 export interface HostOptions {
   /** What `cmf.capabilities` answers: true when the "server" can export USDZ. */
@@ -39,7 +45,7 @@ addEventListener("message", (event) => {
   endpoint.on("menu.state", (params) => { window.__host.menu = params; });
   window.__host.endpoint = endpoint;
   const welcome = {
-    protocol: 1, appId: "cmfStudio", window: "cmfStudio", version: "1.0.0", language: "en",
+    protocol: 1, appId: "cmfStudio", window: "cmfStudio", version: ${JSON.stringify(MANIFEST_VERSION)}, language: "en",
     appearance: { id: "classic", colorMode: "light", touch: false, reducedMotion: true, tokens: {}, kitUrl: "" },
     capabilities: ["state", "files", "services", "appearance", "snapshot"], readOnly: false,
   };

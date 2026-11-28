@@ -1,6 +1,8 @@
 // Lookups over the catalogue: which spec, pose, views and asset a recipe means.
 
 import {
+  ACCESSORIES,
+  type AccessorySpec,
   type CameraView,
   DEFAULT_MODEL_ID,
   type Finish,
@@ -91,6 +93,16 @@ export function finishFor(model: ModelSpec, id: string | undefined): Finish {
   const finish = model.colors.find((color) => color.id === id) ?? model.colors[0];
   if (!finish) throw new Error(`${model.id} has no finishes.`);
   return finish;
+}
+
+/** Accessories that fit a device, in chooser order. */
+export function accessoriesFor(modelId: string): readonly AccessorySpec[] {
+  const id = canonicalModelId(modelId);
+  return ACCESSORIES.filter((accessory) => accessory.fits.includes(id));
+}
+
+export function accessorySpec(id: string): AccessorySpec | undefined {
+  return ACCESSORIES.find((accessory) => accessory.id === id);
 }
 
 export function firstPart(model: ModelSpec): Part {

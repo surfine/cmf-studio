@@ -2,8 +2,16 @@
 // randomness of its own (the caller hands in `random`).
 
 import { clampProgress, foldForPose } from "../motion/hinge.ts";
-import { DEFAULT_MODEL_ID, type ModelSpec, type PartColors } from "./catalog.ts";
-import { activePose, defaultPartsFor, modelSpec } from "./models.ts";
+import { type AccessorySlot, DEFAULT_MODEL_ID, type ModelSpec, type PartColors } from "./catalog.ts";
+import { accessoriesFor, activePose, defaultPartsFor, modelSpec } from "./models.ts";
+
+/** One accessory in a slot, in one of its finishes. */
+export interface AccessoryChoice {
+  readonly id: string;
+  readonly finish: string;
+}
+
+export type Accessories = Readonly<Partial<Record<AccessorySlot, AccessoryChoice>>>;
 
 export interface Recipe {
   readonly model: string;
@@ -12,6 +20,8 @@ export interface Recipe {
   readonly fold?: number;
   readonly name: string;
   readonly parts: PartColors;
+  /** What is laid over the device, by slot; absent means bare. */
+  readonly accessories?: Accessories;
 }
 
 /** What is kept between visits: the device last open and each device's own recipe. */
@@ -69,6 +79,27 @@ function partsFrom(spec: ModelSpec, saved: unknown, base: PartColors): PartColor
   return parts;
 }
 
+/** Keeps only accessories that fit this device, in finishes they have. */
+export function accessoriesFrom(spec: ModelSpec, saved: unknown): Accessories | undefined {
+  if (!isRecord(saved)) return undefined;
+  const out: Partial<Record<AccessorySlot, AccessoryChoice>> = {};
+  for (const accessory of accessoriesFor(spec.id)) {
+    const choice = saved[accessory.slot];
+    if (!isRecord(choice) || choice.id !== accessory.id) continue;
+    const finish = accessory.finishes.find((entry) => entry.id === choice.finish);
+    if (finish) out[accessory.slot] = { id: accessory.id, finish: finish.id };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The recipe with one slot set to an accessory finish, or emptied. */
+export function withAccessory(recipe: Recipe, slot: AccessorySlot, choice: AccessoryChoice | null): Recipe {
+  const { [slot]: _old, ...rest } = recipe.accessories ?? {};
+  const accessories: Accessories = choice ? { ...rest, [slot]: choice } : rest;
+  const { accessories: _drop, ...bare } = recipe;
+  return Object.keys(accessories).length ? { ...bare, accessories } : bare;
+}
+
 /** The recipe a device opens with: its saved one, cleaned, or its default. */
 export function restoreRecipe(store: RecipeStore, modelId: string = store.activeModel): Recipe {
   const rawId = String(modelId || DEFAULT_MODEL_ID);
@@ -83,13 +114,16 @@ export function restoreRecipe(store: RecipeStore, modelId: string = store.active
       ? wantedPose
       : spec.poses[0]?.id
     : undefined;
+  const { accessories: _raw, ...savedRest } = saved as Partial<Recipe>;
+  const accessories = accessoriesFrom(spec, saved.accessories);
   const restored: Recipe = {
     ...fallback,
     // A stored recipe may carry fields of its own (its name); the ones that matter are overwritten below.
-    ...(saved as Partial<Recipe>),
+    ...savedRest,
     model: spec.id,
     ...(pose ? { pose } : {}),
     parts: partsFrom(spec, saved.parts, fallback.parts),
+    ...(accessories ? { accessories } : {}),
   };
   return spec.motion ? { ...restored, fold: clampProgress(saved.fold, foldForPose(pose, spec.motion)) } : restored;
 }
@@ -99,9 +133,9 @@ export function recipeInPose(store: RecipeStore, modelId: string, poseId: string
   const spec = modelSpec(modelId);
   const recipe = defaultRecipe(spec.id, poseId);
   const saved = store.recipes[spec.id];
-  return isRecord(saved) && isRecord(saved.parts)
-    ? { ...recipe, parts: partsFrom(spec, saved.parts, recipe.parts) }
-    : recipe;
+  if (!isRecord(saved) || !isRecord(saved.parts)) return recipe;
+  const accessories = accessoriesFrom(spec, saved.accessories);
+  return { ...recipe, parts: partsFrom(spec, saved.parts, recipe.parts), ...(accessories ? { accessories } : {}) };
 }
 
 export function saveIn(store: RecipeStore, recipe: Recipe): RecipeStore {

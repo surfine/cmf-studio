@@ -1,47 +1,126 @@
-/* CMF Studio, ported from the desk's 86-cmf-studio.css: selectors and values
-   kept, desk variables replaced by the tokens below. */
+/* CMF Studio: the product on its stage, the build in one line, the choices as
+   strips of real renders (Apple Watch Studio / iPhone 12 Studio).
+
+   One DOM and one arrangement for every appearance. The material comes from
+   the kit tokens the desk sends, so System 6 stays System 6 and Aqua stays
+   Aqua; Dewfall, AI System 6's own glass skin, adds the white, quiet product
+   page it asks for in the block marked DEWFALL below. The arrangement follows
+   the window's width through the `cmf-studio` container, never the screen. */
 
 :root {
-  /* The desk's CMF tokens, now the app's own. Each is built from a kit token,
-     so the desk's appearance reaches the frame through the kit; the values
-     after the commas are Classic's, for the app on its own page. Themes that
-     set --cmf-* on the desk (Liquid Glass, Platinum) no longer reach these:
-     an era difference arrives as a kit token or not at all. */
-  --cmf-inspector-width: 286px;
-  --cmf-panel-border: var(--kit-system-border, 1px solid #000000);
-  --cmf-panel-bg: var(--kit-paper, #ffffff);
-  --cmf-panel-radius: var(--kit-container-radius, 0px);
-  --cmf-panel-shadow: var(--kit-control-inset, inset 1px 1px 0 #777777, inset -1px -1px 0 #ffffff);
-  --cmf-toolbar-bg: #ededed;
-  --cmf-toolbar-border: 1px solid var(--kit-ink, #000000);
-  --cmf-toolbar-radius: var(--kit-container-radius, 0px);
-  --cmf-toolbar-shadow: none;
-  --cmf-preview-head-bg: #ededed;
+  --cmf-font: var(--kit-ui-font, Chicago, Charcoal, system-ui, sans-serif);
+  --cmf-ink: var(--kit-ink, #000000);
   --cmf-muted: var(--kit-shade-dark, #696969);
-  --cmf-hover-bg: var(--kit-surface-secondary, #f8f8f8);
-  --cmf-surface-inset: var(--kit-surface-secondary, #f8f8f8);
-  --cmf-selected-bg: var(--kit-selection-bg, #000000);
-  --cmf-selected-fg: var(--kit-selection-fg, #ffffff);
-  --cmf-live-bg: var(--kit-paper, #ffffff);
-  --cmf-live-border: 1px solid var(--kit-ink, #000000);
-  --cmf-stage-bg:
-    linear-gradient(45deg, rgba(0, 0, 0, 0.06) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(0, 0, 0, 0.06) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.06) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.06) 75%);
-  --cmf-strip-bg: var(--kit-paper, #ffffff);
-  --cmf-strip-border: var(--kit-system-border, 1px solid #000000);
-  --cmf-thumb-border: var(--kit-system-border, 1px solid #000000);
-  --cmf-thumb-bg: var(--kit-btn-bg, #ffffff);
-  --cmf-thumb-active-border: var(--kit-ink, #000000);
-  --cmf-thumb-active-bg: rgba(255, 255, 255, 0.72);
-  --cmf-thumb-active-fg: var(--kit-ink, #000000);
-  --cmf-thumb-active-shadow: inset 0 0 0 2px var(--kit-ink, #000000);
-  --cmf-row-divider: 1px solid rgba(0, 0, 0, 0.12);
-  --cmf-chip-bg: var(--kit-paper, #ffffff);
-  --cmf-chip-selected-shadow: inset 0 0 0 2px var(--kit-ink, #000000);
-  --cmf-chip-focus-outline: var(--kit-system-border, 1px solid #000000);
+  --cmf-page: var(--kit-window-bg, #ffffff);
+  --cmf-stage: var(--kit-paper, #ffffff);
+  --cmf-side: var(--kit-window-bg, #ffffff);
+  /* The phone's choosing sheet under the product. */
+  --cmf-sheet: var(--kit-surface-secondary, #ffffff);
+  --cmf-sheet-radius: var(--kit-container-radius, 0px);
+  --cmf-line: var(--kit-system-border, 1px solid #000000);
+  --cmf-bar-bg: var(--kit-window-bg, #ffffff);
+  --cmf-bar-filter: none;
+  --cmf-eyebrow-size: 11px;
+  --cmf-build-size: 18px;
+  --cmf-build-weight: bold;
+  --cmf-build-tracking: 0;
+  --cmf-heading-size: var(--kit-control-size, 13px);
+  --cmf-seg-bg: var(--kit-surface-secondary, #ffffff);
+  --cmf-seg-border: var(--kit-system-border, 1px solid #000000);
+  --cmf-seg-radius: var(--kit-btn-radius, 8px);
+  --cmf-seg-on-bg: var(--kit-selection-bg, #000000);
+  --cmf-seg-on-fg: var(--kit-selection-fg, #ffffff);
+  --cmf-seg-on-shadow: none;
+  --cmf-tile-bg: var(--kit-paper, #ffffff);
+  --cmf-tile-border: var(--kit-system-border, 1px solid #000000);
+  --cmf-tile-radius: var(--kit-item-radius, 0px);
+  --cmf-tile-ring: var(--kit-ink, #000000);
+  --cmf-tile-label: var(--kit-ink, #000000);
+  --cmf-focus: var(--kit-focus-outline, 1px dotted #000000);
 }
+
+/* ---- DEWFALL --------------------------------------------------------------
+   The desk's original glass skin (appearance id `liquid-glass`). The page is
+   white and calm, the type is the system face at Apple-site sizes, one blue
+   for what is chosen and what acts. Dewfall has one colour scheme. Its
+   buttons keep the kit's machinery and take their material from the kit
+   tokens set on them here, so states (pressed, disabled, focus) still come
+   from the kit. */
+:root[data-appearance="liquid-glass"] {
+  --cmf-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+  --cmf-ink: #1d1d1f;
+  --cmf-muted: #6e6e73;
+  --cmf-page: #fbfbfd;
+  --cmf-stage: #ffffff;
+  --cmf-side: #fbfbfd;
+  --cmf-sheet: #f5f5f7;
+  --cmf-sheet-radius: 22px;
+  --cmf-line: 1px solid rgba(0, 0, 0, 0.08);
+  --cmf-bar-bg: rgba(251, 251, 253, 0.8);
+  --cmf-bar-filter: saturate(180%) blur(20px);
+  --cmf-eyebrow-size: 12px;
+  --cmf-build-size: 28px;
+  --cmf-build-weight: 600;
+  --cmf-build-tracking: -0.015em;
+  --cmf-heading-size: 17px;
+  --cmf-seg-bg: rgba(0, 0, 0, 0.05);
+  --cmf-seg-border: 0;
+  --cmf-seg-radius: 980px;
+  --cmf-seg-on-bg: #ffffff;
+  --cmf-seg-on-fg: #1d1d1f;
+  --cmf-seg-on-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  --cmf-tile-bg: #ffffff;
+  --cmf-tile-border: 1px solid #d2d2d7;
+  --cmf-tile-radius: 14px;
+  --cmf-tile-ring: #0071e3;
+  --cmf-tile-label: #424245;
+  --cmf-focus: 2px solid #0071e3;
+}
+
+:root[data-appearance="liquid-glass"] .kit-button {
+  --kit-btn-font: var(--cmf-font);
+  --kit-btn-font-size: 14px;
+  --kit-btn-weight: 500;
+  --kit-btn-radius: 980px;
+  --kit-btn-min-height: 32px;
+  --kit-btn-pad-x: 16px;
+  --kit-btn-border-width: 0;
+  --kit-btn-shadow: none;
+  --kit-btn-image: none;
+  --kit-btn-text-shadow: none;
+  --kit-btn-bg: rgba(0, 0, 0, 0.05);
+  --kit-btn-fg: #1d1d1f;
+  --kit-btn-hover-bg: rgba(0, 0, 0, 0.08);
+  --kit-btn-hover-fg: #1d1d1f;
+  --kit-btn-active-bg: rgba(0, 0, 0, 0.12);
+  --kit-btn-active-fg: #1d1d1f;
+  --kit-btn-default-border-width: 0;
+  --kit-btn-default-bg: #0071e3;
+  --kit-btn-default-fg: #ffffff;
+  --kit-btn-default-image: none;
+  --kit-btn-default-shadow: none;
+  --kit-btn-default-text-shadow: none;
+  --kit-focus-outline: 2px solid #0071e3;
+}
+
+/* A quiet action reads as a link, the way the store writes "Side view". */
+:root[data-appearance="liquid-glass"] .cmf-text-button {
+  --kit-btn-bg: transparent;
+  --kit-btn-fg: #0066cc;
+  --kit-btn-hover-bg: transparent;
+  --kit-btn-hover-fg: #0077ed;
+  --kit-btn-active-bg: transparent;
+  --kit-btn-active-fg: #004f9e;
+  --kit-btn-pad-x: 6px;
+  --kit-btn-min-width: 0;
+}
+
+:root[data-appearance="liquid-glass"] .cmf-primary-button {
+  --kit-btn-min-height: 36px;
+  --kit-btn-font-size: 15px;
+}
+
+/* ---- the page ------------------------------------------------------------- */
 
 html,
 body,
@@ -50,14 +129,20 @@ body,
   margin: 0;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
-  background: var(--kit-window-bg);
-  color: var(--kit-ink);
-  font: var(--kit-control-size) / 1.3 var(--kit-ui-font);
+  background: var(--cmf-page);
+  color: var(--cmf-ink);
+  font: var(--kit-control-size) / 1.35 var(--cmf-font);
+  -webkit-font-smoothing: antialiased;
 }
 
 /* The frame is the window's pane, so the document is the container the
-   narrow layouts ask about. */
+   arrangements ask about. */
 .cmf-studio {
   container: cmf-studio / size;
   display: grid;
@@ -65,146 +150,100 @@ body {
   height: 100%;
 }
 
-.cmf-status-bar {
-  /* The desk's details bar is a flex row; the kit's status bar leaves layout to the app. */
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+button {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.cmf-status-bar span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+:where(.cmf-studio, dialog) :focus-visible {
+  outline: var(--cmf-focus);
+  outline-offset: 2px;
 }
 
-.cmf-studio-pane {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(252px, var(--cmf-inspector-width));
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas:
-    "toolbar toolbar"
-    "preview inspector";
-  gap: 10px;
-  min-height: 0;
-  height: 100%;
-  padding: 10px;
-  box-sizing: border-box;
-}
-
-.cmf-panel,
-.cmf-preview-panel {
-  min-width: 0;
-  min-height: 0;
-  border: var(--cmf-panel-border);
-  border-radius: var(--cmf-panel-radius);
-  background: var(--cmf-panel-bg);
-  box-shadow: var(--cmf-panel-shadow);
-}
-
-.cmf-setup-panel {
-  /* One row of controls, not a fixed set of columns. Sizing each track by
-     position broke twice: adding the pose chooser pushed the buttons onto a
-     second row, and hiding that same chooser on phones shifted every control
-     into the wrong track. A row lets each control size itself however many
-     are on screen. */
-  display: flex;
-  /* One line at desktop width; the controls shrink before anything wraps. A
-     wrapping flex box cannot be measured by the pane's auto grid row (its
-     max-content height is the unwrapped single line), so it would overflow
-     onto the preview. Narrow widths hand the job back to a grid below. */
-  flex-wrap: nowrap;
-  grid-area: toolbar;
-  align-items: end;
-  gap: 10px;
-  padding: 9px 10px;
-  overflow: visible;
-  border: var(--cmf-toolbar-border);
-  border-radius: var(--cmf-toolbar-radius);
-  background: var(--cmf-toolbar-bg);
-  box-shadow: var(--cmf-toolbar-shadow);
-}
-
-.cmf-control > span:first-child {
-  color: var(--cmf-muted);
-  font-size: 11px;
-}
-
-.cmf-control {
-  display: grid;
-  gap: 3px;
-  /* A select will not size itself to its longest option, so each chooser asks
-     for the room its own list needs and may shrink from there. */
-  flex: 0 1 auto;
-  min-width: 0;
-  font-size: 12px;
-}
-
-.cmf-control-model {
-  /* "iPhone 17 Pro Max" measures 165px in the select, arrow included. */
-  flex-basis: 168px;
-}
-
-.cmf-control-pose {
-  flex-basis: 130px;
-}
-
-.cmf-control-preset {
-  flex-basis: 190px;
-}
-
-/* An author `display` beats the user-agent rule for [hidden], so a control the
-   feature hides (the pose chooser on phones) would still hold its column. */
-.cmf-control[hidden] {
+[hidden] {
   display: none;
 }
 
-/* A select is wider than its column on the narrowest toolbar; keep it inside
-   its own cell so a long model name clips instead of running under the next
-   control. */
-.cmf-setup-panel .kit-select-wrap {
-  min-width: 0;
-}
+/* ---- the bar: device in the middle, share at the end ---------------------- */
 
-.cmf-setup-panel select {
-  width: 100%;
-  min-width: 0;
-}
-
-.cmf-setup-actions,
-.cmf-button-stack {
-  display: flex;
-  flex: 0 0 auto;
-  gap: 6px;
-}
-
-/* The note is a caption, not a control. As an elastic item it took whatever
-   slack was left, so on a full toolbar it collapsed into a narrow column and
-   wrapped to four lines, and the whole row grew to that height. It now keeps
-   its one line and drops out below the width where that line fits; the button
-   stack keeps the two command groups apart on its own (margin-left: auto). */
-.cmf-autosave-note {
-  flex: 0 1 auto;
-  align-self: center;
-  margin: 0;
-  color: var(--cmf-muted);
-  font-size: 11px;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-
-.cmf-button-stack {
-  justify-content: flex-end;
-  margin-left: auto;
-}
-
-.cmf-preview-panel {
+.cmf-bar {
   display: grid;
-  grid-area: preview;
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-bottom: var(--cmf-line);
+  background: var(--cmf-bar-bg);
+  -webkit-backdrop-filter: var(--cmf-bar-filter);
+  backdrop-filter: var(--cmf-bar-filter);
+}
+
+.cmf-bar-title {
   overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cmf-bar-end {
+  justify-self: end;
+}
+
+/* Inside the desk the window's own title already says it; only the app's own page names itself. */
+:root[data-appearance]:not([data-appearance="standalone"]) .cmf-bar-title {
+  visibility: hidden;
+}
+
+.cmf-icon {
+  flex: none;
+}
+
+.cmf-device-pill .cmf-icon {
+  margin-left: 2px;
+}
+
+/* ---- the layout ---------------------------------------------------------- */
+
+.cmf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 36%, 460px);
+  min-height: 0;
+}
+
+.cmf-stage {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-width: 0;
+  min-height: 0;
+  background: var(--cmf-stage);
+}
+
+.cmf-preview-stage {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.cmf-preview-stage canvas {
+  grid-area: 1 / 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  /* The renderer owns every drag on the stage: orbit, pinch, pan. */
+  touch-action: none;
+}
+
+.cmf-preview-stage canvas:focus-visible {
+  outline: var(--cmf-focus);
+  outline-offset: -4px;
+}
+
+.cmf-preview-stage canvas[hidden] {
+  display: none;
 }
 
 .cmf-duo-frame {
@@ -216,53 +255,117 @@ body {
   border: 0;
 }
 
-/* One band: what poses the device and what it produces. The fold's own
-   controls, Play, and the fold video sit on one line, and so do the pose
-   chooser and the opening slider when the device has them. A second band of
-   screen-image buttons lived here until 2026-09-14; it was removed with the
-   capability it served (see cmf-studio.js), and with it the wall of buttons
-   this row had become.
-
-   This element had no class until 2026-09-12 -- the markup wrote the id alone
-   -- so none of this applied and the controls fell back to block layout: the
-   chooser stretched the full width of the pane and the labels sat flush
-   against the frame with no padding to hold them off it. */
-.cmf-motion-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 10px;
-  row-gap: 8px;
-  padding: 8px 10px;
-  border-top: var(--cmf-strip-border);
-  background: var(--cmf-preview-head-bg);
-  font-size: 11px;
+.cmf-preview-empty {
+  grid-area: 1 / 1;
+  place-self: center;
+  max-width: 32ch;
+  margin: 0;
+  padding: 16px;
+  color: var(--cmf-muted);
+  text-align: center;
 }
 
-/* The chooser is a chooser, not a banner: it takes the width its longest
-   option needs and stops. */
-.cmf-motion-controls .cmf-control-pose {
-  flex: 0 0 auto;
+/* While a device loads, the last picture stays and steps back a little. */
+.cmf-preview-stage canvas {
+  transition: opacity 240ms ease-out;
 }
 
-.cmf-motion-controls > .cmf-fold-label {
-  flex: 0 0 auto;
+.cmf-stage.is-refreshing .cmf-preview-stage canvas {
+  opacity: 0.55;
 }
 
-.cmf-motion-controls[hidden],
-.cmf-view-strip[hidden],
-.cmf-preview-stage canvas[hidden] {
+.cmf-stage-controls {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 20px 18px;
+}
+
+.cmf-stage-hint {
+  margin: 0;
+  color: var(--cmf-muted);
+  font-size: 12px;
+}
+
+/* ---- segmented controls (views, sizes, categories) ------------------------ */
+
+.cmf-segmented {
+  display: inline-flex;
+  min-inline-size: 0;
+  margin: 0;
+  gap: 2px;
+  max-width: 100%;
+  padding: 3px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: var(--cmf-seg-border);
+  border-radius: var(--cmf-seg-radius);
+  background: var(--cmf-seg-bg);
+  scrollbar-width: none;
+}
+
+.cmf-segmented::-webkit-scrollbar {
   display: none;
 }
 
-/* The opening slider is the only one in this window, and it may shrink to a
-   usable minimum but never swell to fill a wide pane -- a 600px-long slider
-   for a 0-100% value is a fairground lever, not a control. */
-.cmf-motion-controls input[type="range"] {
-  flex: 1 1 150px;
-  min-width: 110px;
-  max-width: 260px;
-  height: 18px;
+.cmf-segmented button {
+  flex: none;
+  min-height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--cmf-seg-radius);
+  background: transparent;
+  color: var(--cmf-ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.cmf-segmented button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--cmf-seg-on-bg);
+  box-shadow: var(--cmf-seg-on-shadow);
+  color: var(--cmf-seg-on-fg);
+}
+
+.cmf-segmented button:disabled {
+  cursor: default;
+  opacity: var(--kit-disabled-opacity, 0.56);
+}
+
+/* ---- form and fold ------------------------------------------------------- */
+
+.cmf-motion-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 14px;
+  max-width: 100%;
+}
+
+.cmf-fold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+}
+
+.cmf-fold-label {
+  color: var(--cmf-muted);
+  font-size: 12px;
+}
+
+.cmf-fold input[type="range"] {
+  width: clamp(110px, 24cqi, 220px);
+  height: 22px;
   margin: 0;
   padding: 0;
   appearance: none;
@@ -270,497 +373,784 @@ body {
   cursor: pointer;
 }
 
-/* The stock control paints a blue iOS/Aqua track that belongs to no theme in
-   this product. Same recipe as the Theme Lab era slider. */
-.cmf-motion-controls input[type="range"]::-webkit-slider-runnable-track {
+/* The stock control paints a blue track that belongs to no era in this product. */
+.cmf-fold input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
-  border: 1px solid var(--kit-shade-dark);
-  border-radius: var(--kit-btn-radius);
-  background: var(--cmf-surface-inset);
+  border: 0;
+  border-radius: 2px;
+  background: var(--cmf-seg-bg);
+  box-shadow: inset 0 0 0 1px var(--kit-shade-dark, #808080);
 }
 
-.cmf-motion-controls input[type="range"]::-moz-range-track {
+.cmf-fold input[type="range"]::-moz-range-track {
   height: 4px;
-  border: 1px solid var(--kit-shade-dark);
-  border-radius: var(--kit-btn-radius);
-  background: var(--cmf-surface-inset);
+  border: 0;
+  border-radius: 2px;
+  background: var(--cmf-seg-bg);
+  box-shadow: inset 0 0 0 1px var(--kit-shade-dark, #808080);
 }
 
-.cmf-motion-controls input[type="range"]::-webkit-slider-thumb {
-  width: 13px;
-  height: 13px;
-  margin-top: -5px;
+.cmf-fold input[type="range"]::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
   appearance: none;
-  border: 1px solid var(--kit-ink);
+  border: 1px solid var(--kit-shade-dark, #808080);
   border-radius: 50%;
-  background: var(--kit-paper);
-  box-shadow: var(--kit-control-inset);
+  background: var(--kit-paper, #ffffff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
-.cmf-motion-controls input[type="range"]::-moz-range-thumb {
-  width: 13px;
-  height: 13px;
-  border: 1px solid var(--kit-ink);
+.cmf-fold input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--kit-shade-dark, #808080);
   border-radius: 50%;
-  background: var(--kit-paper);
-  box-shadow: var(--kit-control-inset);
+  background: var(--kit-paper, #ffffff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
 }
 
-.cmf-motion-controls input[type="range"]:disabled {
+.cmf-fold input[type="range"]:disabled {
   cursor: default;
-  opacity: var(--kit-disabled-opacity);
+  opacity: var(--kit-disabled-opacity, 0.56);
 }
 
-.cmf-motion-controls output {
-  flex: 0 0 auto;
+.cmf-fold output {
   min-width: 4ch;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.cmf-motion-controls .cmf-motion-play {
-  flex: 0 0 auto;
-}
-
-.cmf-preview-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 10px;
-  border-bottom: var(--cmf-strip-border);
-  background: var(--cmf-preview-head-bg);
-}
-
-.cmf-preview-head h3,
-.cmf-parts-head h3 {
-  margin: 0;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
-.cmf-preview-head p,
-.cmf-parts-head p {
-  margin: 2px 0 0;
-  color: var(--cmf-muted);
-  font-size: 11px;
-  line-height: 1.3;
-}
+/* ---- the side: summary, choices, files ------------------------------------ */
 
-.cmf-live-indicator {
-  border-radius: var(--kit-item-radius);
-  flex: 0 0 auto;
-  padding: 3px 6px;
-  border: var(--cmf-live-border);
-  background: var(--cmf-live-bg);
-  font-size: 10px;
-}
-
-.cmf-live-indicator[data-state="loading"]::before {
-  content: "◌";
-  margin-right: 4px;
-}
-
-.cmf-preview-stage {
-  display: grid;
-  place-items: center;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--cmf-stage-bg);
-  background-position:
-    0 0,
-    0 10px,
-    10px -10px,
-    -10px 0;
-  background-size: 20px 20px;
-}
-
-.cmf-preview-stage canvas {
-  grid-area: 1 / 1;
-  display: block;
-  width: 100%;
-  height: 100%;
+.cmf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
   min-width: 0;
   min-height: 0;
-  touch-action: none;
-  transition: opacity 160ms cubic-bezier(0.2, 0, 0, 1);
+  padding: 36px 32px 20px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border-left: var(--cmf-line);
+  background: var(--cmf-side);
 }
 
-.cmf-preview-stage canvas:focus-visible {
-  outline: var(--kit-focus-outline);
-  outline-offset: -4px;
-}
-
-.cmf-preview-panel.is-refreshing .cmf-preview-stage canvas {
-  opacity: 0.46;
-}
-
-.cmf-preview-empty {
-  grid-area: 1 / 1;
-  max-width: 32em;
-  padding: 20px;
-  color: var(--cmf-muted);
-  line-height: 1.45;
-  text-align: center;
-  text-wrap: pretty;
-}
-
-.cmf-view-strip {
-  display: flex;
+.cmf-summary {
+  display: grid;
   gap: 6px;
-  min-height: 0;
-  padding: 7px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-top: var(--cmf-strip-border);
-  background: var(--cmf-strip-bg);
 }
 
-.cmf-view-strip:empty {
+.cmf-eyebrow {
+  margin: 0;
+  color: var(--cmf-muted);
+  font-size: var(--cmf-eyebrow-size);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cmf-build {
+  margin: 0;
+  font-size: var(--cmf-build-size);
+  font-weight: var(--cmf-build-weight);
+  line-height: 1.14;
+  letter-spacing: var(--cmf-build-tracking);
+}
+
+.cmf-build-more {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--cmf-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.cmf-config {
+  display: grid;
+  gap: 28px;
+}
+
+/* The tabs are the narrow window's; a wide one shows every category at once. */
+.cmf-tabs {
   display: none;
 }
 
-.cmf-view-thumb {
+.cmf-section {
   display: grid;
-  flex: 0 0 auto;
-  grid-template-rows: auto;
-  place-items: center;
-  gap: 3px;
-  min-width: 74px;
-  height: 32px;
-  padding: 4px 9px;
-  overflow: hidden;
-  border: var(--cmf-thumb-border);
-  background: var(--cmf-thumb-bg);
-  color: var(--kit-ink);
-  font: inherit;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cmf-section h2 {
+  margin: 0;
+  font-size: var(--cmf-heading-size);
+  font-weight: 600;
+}
+
+/* ---- strips of real renders ---------------------------------------------- */
+
+/* Wide: every choice visible, in rows. Narrow: one swipeable row (below). */
+.cmf-strip {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cmf-strip-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cmf-strip-caption {
+  color: var(--cmf-muted);
+  font-size: 12px;
+}
+
+.cmf-strip-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 10px;
+}
+
+.cmf-tile {
   box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 88px auto;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px 6px 10px;
+  border: var(--cmf-tile-border);
+  border-radius: var(--cmf-tile-radius);
+  background: var(--cmf-tile-bg);
+  color: var(--cmf-tile-label);
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: center;
   transition:
-    background 60ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 60ms cubic-bezier(0.2, 0, 0, 1);
+    box-shadow 180ms ease-out,
+    transform 100ms ease-out;
 }
 
-.cmf-view-thumb span {
-  max-width: 100%;
+.cmf-tile.is-plain {
+  grid-template-rows: auto;
+  align-content: center;
+}
+
+.cmf-tile[aria-pressed="true"] {
+  /* The ring is drawn inside so the tile does not move when it is chosen. */
+  box-shadow: inset 0 0 0 2px var(--cmf-tile-ring);
+}
+
+.cmf-tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cmf-tile:disabled {
+  cursor: default;
+}
+
+.cmf-tile:disabled:not([aria-pressed="true"]) {
+  opacity: var(--kit-disabled-opacity, 0.56);
+}
+
+/* Flex, not grid: the picture's 100% height needs a definite box, which an auto grid track is not. */
+.cmf-tile-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 88px;
   overflow: hidden;
-  font-size: 9px;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  pointer-events: none;
 }
 
-.cmf-view-thumb:hover:not(:disabled) {
-  background: var(--cmf-hover-bg);
+.cmf-tile-pic img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  -webkit-touch-callout: none;
 }
 
-.cmf-view-thumb:active:not(:disabled) {
-  transform: translateY(1px);
+@media (prefers-reduced-motion: no-preference) {
+  .cmf-tile-pic img {
+    animation: cmf-arrive 260ms ease-out both;
+  }
 }
 
-.cmf-view-thumb.is-active {
-  border-color: var(--cmf-thumb-active-border);
-  background: var(--cmf-thumb-active-bg);
-  color: var(--cmf-thumb-active-fg);
-  box-shadow: var(--cmf-thumb-active-shadow);
+@keyframes cmf-arrive {
+  from {
+    opacity: 0;
+  }
 }
 
-.cmf-view-thumb:focus-visible {
-  outline: var(--kit-focus-outline);
-  outline-offset: var(--kit-focus-offset);
+/* Only when a render is missing: the finish's own colour, so the tile still says something true. */
+.cmf-tile-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--cmf-swatch, var(--cmf-seg-bg));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
+
+.cmf-tile-label {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* ---- each part ----------------------------------------------------------- */
 
 .cmf-parts-panel {
   display: grid;
-  grid-area: inspector;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.cmf-parts-head {
-  padding: 10px;
-  border-bottom: var(--cmf-row-divider);
+  gap: 12px;
 }
 
 .cmf-palette {
-  /* A fieldset: its own margin, side borders and minimum width go. */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
   margin: 0;
+  padding: 0;
   border: 0;
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 5px;
-  padding: 8px;
-  border-bottom: var(--cmf-row-divider);
 }
 
 .cmf-color-chip {
-  position: relative;
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  gap: 3px;
-  min-width: 0;
-  min-height: 48px;
-  padding: 4px 2px;
-  border: var(--cmf-thumb-border);
-  border-radius: var(--kit-btn-radius);
-  background: var(--cmf-chip-bg);
-  color: var(--kit-ink);
-  font: inherit;
-  box-sizing: border-box;
-  transition:
-    background 60ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 60ms cubic-bezier(0.2, 0, 0, 1);
+  width: 36px;
+  height: 36px;
+  padding: 3px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
 }
 
-.cmf-color-chip span:last-child {
-  max-width: 100%;
-  overflow: hidden;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.cmf-color-chip.is-selected {
+  border-color: var(--cmf-tile-ring);
+}
+
+.cmf-color-chip:disabled {
+  cursor: default;
+}
+
+.cmf-color-chip:disabled:not(.is-selected) {
+  opacity: var(--kit-disabled-opacity, 0.56);
 }
 
 .cmf-color-chip-swatch,
 .cmf-part-swatch {
   display: block;
-  width: 18px;
-  height: 18px;
-  border: 1px solid rgba(0, 0, 0, 0.38);
   border-radius: 50%;
-  background: var(--cmf-swatch, #353839);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.54);
-  box-sizing: border-box;
+  background: var(--cmf-swatch);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
 }
 
-.cmf-color-chip:hover:not(:disabled) {
-  background: var(--cmf-hover-bg);
+.cmf-color-chip-swatch {
+  width: 24px;
+  height: 24px;
 }
 
-.cmf-color-chip:active:not(:disabled) {
-  transform: translateY(1px);
+.cmf-part-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
 }
 
-.cmf-color-chip.is-selected {
-  box-shadow: var(--cmf-chip-selected-shadow);
-}
-
-.cmf-color-chip:focus-visible {
-  outline: var(--cmf-chip-focus-outline);
-  outline-offset: 2px;
-}
-
-.cmf-color-chip:disabled {
-  opacity: var(--kit-disabled-opacity);
+.cmf-hint {
+  margin: 0;
+  color: var(--cmf-muted);
+  font-size: 12px;
 }
 
 .cmf-parts {
   display: grid;
-  align-content: start;
-  min-height: 0;
-  overflow: auto;
+  border-top: var(--cmf-line);
 }
 
 .cmf-part-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 10px;
-  gap: 7px;
+  display: flex;
   align-items: center;
-  min-width: 0;
-  min-height: 42px;
-  padding: 6px 8px;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 0 8px;
   border: 0;
-  border-bottom: var(--cmf-row-divider);
-  border-radius: var(--kit-item-radius);
+  border-bottom: var(--cmf-line);
   background: transparent;
-  color: var(--kit-ink);
+  color: var(--cmf-ink);
   font: inherit;
   text-align: left;
-  box-sizing: border-box;
-  transition:
-    background 60ms cubic-bezier(0.2, 0, 0, 1),
-    color 60ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-/* A selected row is a filled plate whose text is the selection foreground.
-   Hovering it used to repaint only the background — the hover rule carried
-   three class-levels to the selected rule's two — so white text landed on the
-   light hover field and the row read as an empty outline. The hover field is
-   for rows that are not already selected. */
-.cmf-part-row:hover:not(:disabled):not(.is-selected) {
-  background: var(--cmf-hover-bg);
-}
-
-.cmf-part-row:active:not(:disabled) {
-  transform: translateY(1px);
+  cursor: pointer;
 }
 
 .cmf-part-row.is-selected {
-  background: var(--cmf-selected-bg);
-  color: var(--cmf-selected-fg);
+  background: var(--cmf-seg-bg);
+  box-shadow: inset 3px 0 0 var(--cmf-tile-ring);
 }
 
-.cmf-part-row:focus-visible {
-  position: relative;
-  outline: var(--kit-focus-outline);
-  outline-offset: -3px;
+.cmf-part-row:disabled {
+  cursor: default;
+  opacity: var(--kit-disabled-opacity, 0.56);
 }
 
 .cmf-part-label {
   min-width: 0;
   overflow: hidden;
-  font-size: 12px;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .cmf-part-current {
-  display: grid;
-  grid-template-columns: 18px minmax(0, auto);
-  gap: 5px;
+  display: inline-flex;
   align-items: center;
-  max-width: 104px;
+  gap: 6px;
   min-width: 0;
-  color: inherit;
-  font-size: 10px;
+  color: var(--cmf-muted);
+  font-size: 12px;
 }
 
-.cmf-part-current span:last-child {
-  min-width: 0;
+.cmf-row-actions,
+.cmf-footer-actions,
+.cmf-shared-actions,
+.cmf-share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---- files and status ---------------------------------------------------- */
+
+.cmf-footer {
+  display: grid;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: var(--cmf-line);
+}
+
+.cmf-status {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--cmf-muted);
+  font-size: 12px;
+}
+
+.cmf-status [data-cmf-status] {
+  color: var(--cmf-ink);
+}
+
+/* ---- a friend's outfit ---------------------------------------------------- */
+
+.cmf-shared-bar {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: var(--cmf-tile-border);
+  border-radius: var(--cmf-tile-radius);
+  background: var(--cmf-tile-bg);
+}
+
+.cmf-shared-text h2 {
+  margin: 0;
+  font-size: var(--cmf-heading-size);
+  font-weight: 600;
+}
+
+.cmf-shared-text p {
+  margin: 4px 0 0;
+  color: var(--cmf-muted);
+}
+
+/* ---- sheets --------------------------------------------------------------- */
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 0.25);
 }
 
-.cmf-part-affordance {
-  font-size: 16px;
-  line-height: 1;
+.cmf-share-sheet,
+.cmf-device-sheet {
+  box-sizing: border-box;
+  max-height: calc(100% - 24px);
+  padding: 18px;
+  overflow: auto;
+  color: var(--cmf-ink);
+  font-family: var(--cmf-font);
 }
 
-@container cmf-studio (max-width: 1040px) {
-  .cmf-autosave-note {
+.cmf-share-sheet {
+  width: min(440px, calc(100% - 24px));
+}
+
+.cmf-device-sheet {
+  width: min(720px, calc(100% - 24px));
+}
+
+.cmf-share-sheet[open],
+.cmf-device-sheet[open] {
+  display: grid;
+  gap: 14px;
+}
+
+:root[data-appearance="liquid-glass"] :is(.cmf-share-sheet, .cmf-device-sheet) {
+  border: 0;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+}
+
+.cmf-share-sheet h1,
+.cmf-device-sheet h1 {
+  margin: 0;
+  font-size: var(--cmf-heading-size);
+  font-weight: 600;
+}
+
+.cmf-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cmf-device-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+}
+
+.cmf-device-card {
+  display: grid;
+  grid-template-rows: 120px auto;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px 8px 12px;
+  border: var(--cmf-tile-border);
+  border-radius: var(--cmf-tile-radius);
+  background: var(--cmf-tile-bg);
+  color: var(--cmf-ink);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cmf-device-card .cmf-tile-pic {
+  height: 120px;
+}
+
+.cmf-device-card[aria-current="true"] {
+  box-shadow: inset 0 0 0 2px var(--cmf-tile-ring);
+}
+
+.cmf-share-card {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  max-height: 52vh;
+  border: var(--cmf-tile-border);
+  border-radius: var(--cmf-tile-radius);
+  background: var(--cmf-sheet);
+  overflow: hidden;
+}
+
+.cmf-share-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cmf-share-card p {
+  margin: 0;
+  padding: 16px;
+  color: var(--cmf-muted);
+  text-align: center;
+}
+
+.cmf-share-link {
+  display: grid;
+  gap: 4px;
+}
+
+.cmf-share-link input {
+  width: 100%;
+  font-size: max(16px, var(--kit-control-size, 13px));
+}
+
+.cmf-share-note {
+  margin: 0;
+  color: var(--cmf-muted);
+  font-size: 12px;
+}
+
+.cmf-share-actions {
+  justify-content: flex-end;
+}
+
+/* ---- narrow: product above, one category and one swipeable strip below ----- */
+
+@container cmf-studio (max-width: 720px) {
+  .cmf-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0 12px;
+  }
+
+  .cmf-bar-title {
     display: none;
   }
-}
 
-@container cmf-studio (max-width: 820px) {
-  /* Too narrow for one line: a two-column grid wraps predictably and, unlike a
-     flex box, reports its real height to the pane. Equal columns keep it
-     role-agnostic, so hiding the pose chooser cannot shift the rest. */
-  .cmf-setup-panel {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .cmf-device-pill {
+    justify-self: start;
   }
 
-  .cmf-setup-panel .cmf-autosave-note,
-  .cmf-setup-panel .cmf-button-stack {
-    margin-left: 0;
+  .cmf-share-word {
+    display: none;
   }
 
-  .cmf-studio-pane {
+  .cmf-layout {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(300px, 1fr) minmax(260px, auto);
-    grid-template-areas:
-      "toolbar"
-      "preview"
-      "inspector";
-    overflow: auto;
+    grid-template-rows: minmax(180px, 1fr) auto;
   }
 
-  /* The pane is a fixed-height grid; the preview and parts rows keep their
-     minimums, so a plain `auto` toolbar row gets crushed and the wrapped
-     controls spill over the preview. The setup panel must keep the height its
-     own rows need. */
-  .cmf-setup-panel {
-    min-height: auto;
+  .cmf-stage-controls {
+    gap: 8px;
+    padding: 4px 12px 8px;
+  }
+
+  .cmf-stage-hint {
+    display: none;
+  }
+
+  .cmf-side {
+    gap: 0;
+    max-height: 58cqh;
+    padding: 0;
+    border-left: 0;
+    background: var(--cmf-stage);
+  }
+
+  .cmf-shared-bar {
+    margin: 0 12px 12px;
+  }
+
+  .cmf-summary {
+    justify-items: center;
+    gap: 2px;
+    padding: 0 16px 12px;
+    text-align: center;
+  }
+
+  .cmf-eyebrow {
+    display: none;
+  }
+
+  .cmf-build {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+
+  .cmf-build-more {
+    font-size: 13px;
+  }
+
+  .cmf-config {
+    gap: 14px;
+    padding: 14px 0 4px;
+    border-radius: var(--cmf-sheet-radius) var(--cmf-sheet-radius) 0 0;
+    background: var(--cmf-sheet);
+  }
+
+  .cmf-tabs {
+    display: inline-flex;
+    justify-self: center;
+    max-width: calc(100% - 24px);
+  }
+
+  .cmf-section[data-shown="false"] {
+    display: none;
+  }
+
+  /* The tab names the category; its heading stays for assistive technology. */
+  .cmf-section h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cmf-strip {
+    display: flex;
+    gap: 14px;
+    padding: 2px 16px 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+
+  .cmf-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cmf-strip-group {
+    flex: none;
+    gap: 4px;
+  }
+
+  /* The case type stays readable while its colours scroll past. */
+  .cmf-strip-caption {
+    position: sticky;
+    left: 18px;
+    justify-self: start;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .cmf-strip-tiles {
+    display: flex;
+    gap: 10px;
+  }
+
+  .cmf-tile {
+    flex: none;
+    width: 84px;
+    grid-template-rows: 76px auto;
+    padding: 10px 4px 8px;
+  }
+
+  .cmf-tile-pic {
+    height: 76px;
+  }
+
+  .cmf-tile-label {
+    font-size: 11px;
   }
 
   .cmf-parts-panel {
-    min-height: 280px;
+    padding: 0 16px;
+  }
+
+  .cmf-footer {
+    margin: 0;
+    padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 0;
+    background: var(--cmf-sheet);
+  }
+
+  .cmf-footer-actions {
+    justify-content: center;
+  }
+
+  .cmf-status {
+    text-align: center;
+  }
+
+  .cmf-autosave,
+  .cmf-capabilities {
+    display: none;
   }
 }
 
-@container cmf-studio (max-width: 560px) {
-  .cmf-studio-pane {
-    padding: 7px;
+/* ---- short and wide: a phone on its side --------------------------------- */
+
+@container cmf-studio (max-height: 520px) and (min-width: 721px) {
+  .cmf-bar {
+    min-height: 40px;
   }
 
-  /* Phones get two deliberate rows instead of a ragged wrap: the choosers
-     share the first line (each shrinks to its third), the actions the second.
-     The named choosers override their desktop flex-basis so the row always
-     fits one line. */
-  .cmf-control,
-  .cmf-control-model,
-  .cmf-control-pose,
-  .cmf-control-preset {
-    flex: 1 1 31%;
-    min-width: 0;
+  .cmf-stage-controls {
+    padding: 4px 12px 10px;
   }
 
-  .cmf-button-stack .mobile-control-long {
+  .cmf-stage-hint {
     display: none;
   }
 
-  .cmf-button-stack .mobile-control-short {
-    display: inline;
+  .cmf-side {
+    gap: 18px;
+    padding: 16px 20px 12px;
   }
 
-  .cmf-setup-actions .kit-button,
-  .cmf-button-stack .kit-button {
-    min-width: 0;
+  .cmf-build {
+    font-size: min(var(--cmf-build-size), 22px);
+  }
+
+  .cmf-tile {
+    grid-template-rows: 60px auto;
+    padding: 8px 4px 6px;
+  }
+
+  .cmf-tile-pic {
+    height: 60px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cmf-strip {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ---- touch: 44-point targets ---------------------------------------------- */
+
+:root[data-touch="true"] .cmf-segmented button,
+:root[data-touch="true"] .cmf-part-row {
+  min-height: 44px;
+}
+
+@media (pointer: coarse) {
+  .cmf-segmented button,
+  .cmf-part-row {
     min-height: 44px;
-  }
-
-  .cmf-color-chip span:last-child {
-    display: none;
   }
 
   .cmf-color-chip {
-    min-height: 36px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cmf-tile:hover:not(:disabled):not([aria-pressed="true"]),
+  .cmf-device-card:hover {
+    box-shadow: inset 0 0 0 1px var(--cmf-tile-ring);
   }
 
-  /* A phone cannot hold the chooser and the whole pose line at once. The
-     chooser keeps its own row -- a clipped device name is worse than a second
-     line -- the slider gives up its minimum, and Play and the screen-image
-     buttons stay thumb-sized. */
-  .cmf-motion-controls .cmf-control-pose {
-    flex: 1 1 100%;
-  }
-
-  .cmf-motion-controls input[type="range"] {
-    min-width: 72px;
-  }
-
-  .cmf-motion-controls .cmf-motion-play,
-  .cmf-motion-controls .cmf-duo-video {
-    min-height: 44px;
+  .cmf-part-row:hover:not(:disabled):not(.is-selected) {
+    background: var(--cmf-seg-bg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cmf-preview-stage canvas,
-  .cmf-view-thumb,
-  .cmf-color-chip,
-  .cmf-part-row {
-    transition-duration: 0.01ms;
-  }
-
-  .cmf-view-thumb:active:not(:disabled),
-  .cmf-color-chip:active:not(:disabled),
-  .cmf-part-row:active:not(:disabled) {
+  .cmf-tile:active:not(:disabled) {
     transform: none;
   }
-}
-
-.cmf-studio-pane {
-  min-height: 0;
-}
-
-.mobile-control-short {
-  display: none;
-}
-
-.cmf-preview-stage {
-  position: relative;
 }

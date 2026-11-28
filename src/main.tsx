@@ -1,6 +1,6 @@
 import { render } from "preact";
 import { Controller } from "./app/controller.ts";
-import { connect, onLanguage, onLifecycle, onMenuCommand, pushMenuState, setTitle } from "./bridge/bridge.ts";
+import { connect, onLanguage, onLaunch, onLifecycle, onMenuCommand, pushMenuState, setTitle } from "./bridge/bridge.ts";
 import { App } from "./ui/App.tsx";
 import "./styles/cmf-studio.css";
 
@@ -23,6 +23,8 @@ async function main(): Promise<void> {
   });
   setTitle(client, studio.t.value("cmf_studio_title"));
   studio.onMenuChange = (state) => pushMenuState(client, state);
+  // A second outfit link while the studio is open arrives as launch.changed.
+  onLaunch(client, (launch) => studio.openLaunch(launch));
   render(<App studio={studio} />, root);
   await studio.start();
 }

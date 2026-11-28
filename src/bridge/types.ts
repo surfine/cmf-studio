@@ -25,6 +25,14 @@ export interface Welcome {
   readonly capabilities: readonly string[];
   readonly readOnly: boolean;
   readonly standalone?: boolean;
+  /** How the window was opened: a desk link (`?launch=cmf-studio&outfit=…`) carries its options here. */
+  readonly launch?: Launch | null;
+}
+
+/** A launch the desk hands over; `options.outfit` is an outfit link code. */
+export interface Launch {
+  readonly intent?: string;
+  readonly options?: { readonly outfit?: string } & Readonly<Record<string, unknown>>;
 }
 
 /** `menu.state`: what the desk shows enabled and checked in this window's menus. */
@@ -60,6 +68,7 @@ export interface BridgeHandlers {
 export interface BridgeEvents {
   "appearance.changed": Appearance;
   "language.changed": { language: Language };
+  "launch.changed": { launch: Launch | null };
 }
 
 export type CmfServiceName = "cmf.capabilities" | "cmf.exportUsdz";

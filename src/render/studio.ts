@@ -1,46 +1,105 @@
 // The interactive three.js studio. It owns one WebGL context, one scene lit
-// only by an environment map, an orthographic camera with orbit controls, and
-// at most one device model. The UI drives it imperatively through a ref.
+// by an environment map (and, for phones, two near lamps), an orthographic
+// camera with orbit controls, and at most one device model. The UI drives it imperatively through a ref.
 
 import {
   ACESFilmicToneMapping,
   Box3,
+  CustomToneMapping,
   type Group,
+  NeutralToneMapping,
   type Object3D,
   OrthographicCamera,
   PMREMGenerator,
+  PointLight,
+  Quaternion,
   Scene,
   SRGBColorSpace,
   type Texture,
-  type Vector3,
+  Vector3,
   WebGLRenderer,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
-import type { CameraView, ModelSpec, PartColors } from "../model/catalog.ts";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import type {
+  AccessoryFinish,
+  AccessorySlot,
+  AccessorySpec,
+  CameraView,
+  ModelSpec,
+  PartColors,
+} from "../model/catalog.ts";
+import { applyAccessoryFinish, disposeAccessory, loadAccessory } from "./accessories.ts";
+import { applyColorRecipe, loadColorRecipe, type RecipeColours } from "./color-recipe.ts";
 import { type CameraPose, cameraPoseForView } from "./framing.ts";
 import { applyFinishes, disposeModel, prepareLiveMaterials } from "./materials.ts";
 import { applyNeoHinge } from "./neo-hinge.ts";
+import { loadObjectStudio, type ObjectStudio, useObjectStudioShading } from "./object-studio.ts";
+import { installRealityKitSpecularFilter, installRealityKitToneMapping } from "./realitykit-tone.ts";
+import {
+  disposeLightScene,
+  lightRotationFor,
+  NEAR_LIGHT,
+  type NearLightLevels,
+  nearLightPosition,
+  studioLightScene,
+} from "./studio-light.ts";
 import { USDLoader } from "./usd-loader.ts";
 
-// The one light every interactive model is lit by: the EXR the official
-// product scene names in its one `Environment` script.
+// Phones are lit the way Apple's own viewer lights them: our object studio (tooling/cmf-studio-light.mjs, rebuilt
+// to the light positions and levels of RealityKit's object-mode studio, AR Quick Look's) under RealityKit's tone
+// curve (realitykit-tone.ts), turning with the camera. The MacBook keeps the AR scene's EXR it was tuned under: its
+// lid is a near-level mirror, and nothing measured says otherwise. RoomEnvironment is the fallback when a map fails:
+// a generic room is the wrong light, which is visibly better than none for a metal.
+// For comparison only: `?light=studio`, the earlier product studio fitted to Store photos (studio-light.ts, with
+// its lamps near the device), and `?light=rk`, RealityKit's own studio, a macOS system resource generated locally
+// by tooling/cmf-realitykit-ibl.mjs and never shipped.
 export const ENVIRONMENT_URL = "assets/environment/studio.exr";
+export type LightKind = "object" | "studio" | "ar" | "realitykit";
+const REALITYKIT_ENVIRONMENT_URL = "assets/environment/rk-objectmode.hdr";
+let objectStudio: Promise<ObjectStudio> | null = null;
+/** The object studio's file, fetched once for every renderer (the live one and the stills'). */
+function loadedObjectStudio(): Promise<ObjectStudio> {
+  objectStudio ??= loadObjectStudio(new URL("assets/environment/object-studio.bin", document.baseURI).href);
+  objectStudio.catch(() => {
+    objectStudio = null;
+  });
+  return objectStudio;
+}
+installRealityKitToneMapping();
+const devParams = new URLSearchParams(globalThis.location?.search ?? "");
+if (devParams.get("light") === "rk") installRealityKitSpecularFilter();
+
+export function lightKindFor(spec: ModelSpec): LightKind {
+  if (spec.id === "macbook-neo") return "ar";
+  const asked = devParams.get("light");
+  return asked === "rk" ? "realitykit" : asked === "studio" ? "studio" : "object";
+}
 
 const reducedMotion = (): boolean => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// A metal has no diffuse term: its colour comes from what it reflects, so the
-// scene needs an environment even though nothing else in it is reflective.
-// RoomEnvironment is the fallback for a browser that cannot decode the EXR: a
-// synthetic room is the wrong room, which is visibly better than none.
-async function buildEnvironment(renderer: WebGLRenderer): Promise<Texture> {
+async function buildEnvironment(renderer: WebGLRenderer, kind: LightKind): Promise<Texture> {
   const generator = new PMREMGenerator(renderer);
   generator.compileEquirectangularShader();
   try {
-    const texture = await new EXRLoader().loadAsync(ENVIRONMENT_URL);
-    const target = generator.fromEquirectangular(texture);
-    texture.dispose();
+    if (kind === "object") return generator.fromEquirectangular((await loadedObjectStudio()).equirect).texture;
+    if (kind === "realitykit") {
+      const texture = await new HDRLoader().loadAsync(REALITYKIT_ENVIRONMENT_URL);
+      const target = generator.fromEquirectangular(texture);
+      texture.dispose();
+      return target.texture;
+    }
+    if (kind === "ar") {
+      const texture = await new EXRLoader().loadAsync(ENVIRONMENT_URL);
+      const target = generator.fromEquirectangular(texture);
+      texture.dispose();
+      return target.texture;
+    }
+    const scene = studioLightScene();
+    const target = generator.fromScene(scene, 0.035);
+    disposeLightScene(scene);
     return target.texture;
   } catch {
     return generator.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -68,7 +127,10 @@ export interface LoadRequest {
 export class Studio {
   readonly #renderer: WebGLRenderer;
   readonly #scene = new Scene();
-  readonly #camera = new OrthographicCamera(-1, 1, 1, -1, 0.001, 1000);
+  // The depth range is the scene's own: the camera stands about a metre out and nothing is farther than a few
+  // metres. A 0.001..1000 range puts the clear case's printed MagSafe layers, 0.1 mm apart, in one depth bin, and
+  // they fight in stripes.
+  readonly #camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
   readonly #controls: OrbitControls;
   readonly #canvas: HTMLCanvasElement;
   readonly #viewport: HTMLElement;
@@ -88,6 +150,19 @@ export class Studio {
   #pendingViewFrame: { view: CameraView; bounds: "model" | "motion" } | null = null;
   #cameraFrame = 0;
   #onOrbit: () => void = () => {};
+  readonly #environments = new Map<LightKind, Promise<Texture>>();
+  #lightKind: LightKind = "object";
+  /** The lamp near the device (phones only), placed from the camera each frame. */
+  #nearLight: PointLight | null = null;
+  readonly #nearLevels: NearLightLevels = NEAR_LIGHT;
+  readonly #nearCentre = new Vector3();
+  #nearHeight = 0;
+  readonly #lightTurn = new Quaternion();
+  /** Accessories over the device by slot (a case, a wallet), kept beside it rather than inside it. */
+  readonly #accessories = new Map<AccessorySlot, Group>();
+  readonly #accessoryTokens = new Map<AccessorySlot, number>();
+  /** Apple's colour recipe of the shown device, when it has one. */
+  #recipe: RecipeColours | null = null;
 
   private constructor(canvas: HTMLCanvasElement, viewport: HTMLElement, isHidden: () => boolean) {
     this.#canvas = canvas;
@@ -96,10 +171,11 @@ export class Studio {
     this.#renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.#renderer.outputColorSpace = SRGBColorSpace;
-    // Apple's product scene renders with ACESFilmic at exposure 1 and sRGB
-    // output. Matching it is half of matching the look; the other half is the
-    // environment. No analytic lights: Apple's scene has none either.
-    this.#renderer.toneMapping = ACESFilmicToneMapping;
+    // The reference is Apple's Store photography. Neutral (Khronos PBR Neutral)
+    // keeps a finish's hue and saturation where ACES shifted them: against the
+    // Store photos, ACES rendered the woven case 24.8 apart, Neutral 16.1
+    // (mean 8-bit, 2026-11-27).
+    this.#renderer.toneMapping = NeutralToneMapping;
     this.#renderer.toneMappingExposure = 1;
     this.#renderer.setClearColor(0x000000, 0);
 
@@ -123,10 +199,37 @@ export class Studio {
 
   static async create(canvas: HTMLCanvasElement, viewport: HTMLElement, isHidden: () => boolean): Promise<Studio> {
     const studio = new Studio(canvas, viewport, isHidden);
-    studio.#scene.environment = await buildEnvironment(studio.#renderer);
+    studio.#scene.environment = await studio.#environment("object");
     studio.resize();
     studio.start();
     return studio;
+  }
+
+  #environment(kind: LightKind): Promise<Texture> {
+    let pending = this.#environments.get(kind);
+    if (!pending) {
+      pending = buildEnvironment(this.#renderer, kind);
+      this.#environments.set(kind, pending);
+    }
+    return pending;
+  }
+
+  /** Puts the device's light on: environment and the tone curve it was calibrated with. */
+  async #useLight(kind: LightKind): Promise<void> {
+    this.#scene.environment = await this.#environment(kind);
+    this.#lightKind = kind;
+    // RealityKit's shading with the object studio (object-studio.ts); before the device's materials compile.
+    useObjectStudioShading(
+      kind === "object" ? ((await loadedObjectStudio().catch(() => null))?.specular ?? null) : null,
+    );
+    // The object studio is RealityKit's light, so RealityKit's curve; the Store-photo studio was matched under
+    // Neutral (it keeps a finish's hue; ACES shifted it); the AR scene was matched under ACES.
+    this.#renderer.toneMapping =
+      kind === "object" || kind === "realitykit"
+        ? CustomToneMapping
+        : kind === "studio"
+          ? NeutralToneMapping
+          : ACESFilmicToneMapping;
   }
 
   /** Called when the reader starts dragging the camera away from a named view. */
@@ -171,7 +274,20 @@ export class Studio {
   }
 
   render(): void {
+    this.#followCamera();
     this.#renderer.render(this.#scene, this.#camera);
+  }
+
+  /** Turns the phones' light with the camera, as AR Quick Look does: the key stays where the viewer sees it. */
+  #followCamera(): void {
+    if (this.#lightKind === "object" || this.#lightKind === "realitykit") {
+      this.#scene.environmentRotation.setFromQuaternion(this.#camera.quaternion);
+      return;
+    }
+    if (this.#lightKind !== "studio") return;
+    this.#scene.environmentRotation.setFromQuaternion(lightRotationFor(this.#camera, this.#lightTurn));
+    if (this.#nearLight)
+      nearLightPosition(this.#nearCentre, this.#nearHeight, this.#camera, this.#nearLevels, this.#nearLight.position);
   }
 
   // A window that is collapsed or not laid out measures zero, and the aspect
@@ -230,13 +346,36 @@ export class Studio {
       return false;
     }
     const neo = request.spec.id === "macbook-neo";
-    // One environment and no analytic lights leave nothing to aim. Only the
-    // rotation is model business: Neo is authored Y-up, and turning the
-    // studio with it keeps the softbox over the lid.
+    // The environment is aimed by rotation only: Neo is authored Y-up, and
+    // turning the studio with it keeps the softbox over the lid. The phones'
+    // near lamps are placed from the device's own bounds (studio-light.ts).
+    await this.#useLight(lightKindFor(request.spec));
+    if (!isCurrent()) {
+      disposeModel(next);
+      return false;
+    }
     this.#scene.environmentIntensity = 1;
     this.#scene.environmentRotation.set(0, neo ? Math.PI / 2 : 0, 0);
+    if (this.#nearLight) this.#scene.remove(this.#nearLight);
+    this.#nearLight = null;
+    if (this.#lightKind === "studio" && this.#nearLevels.intensity > 0) {
+      const size = bounds.getSize(new Vector3());
+      bounds.getCenter(this.#nearCentre);
+      this.#nearHeight = Math.max(size.x, size.y, size.z);
+      this.#nearLight = new PointLight(0xffffff, this.#nearLevels.intensity * this.#nearHeight ** 2, 0, 2);
+      this.#scene.add(this.#nearLight);
+    }
     this.#renderer.toneMappingExposure = 1;
-    prepareLiveMaterials(next, bounds, request.spec, request.parts);
+    const recipe = request.spec.colorRecipe
+      ? await loadColorRecipe(new URL(request.spec.colorRecipe.asset, document.baseURI).href, buffer)
+      : null;
+    if (!isCurrent()) {
+      disposeModel(next);
+      return false;
+    }
+    prepareLiveMaterials(next, bounds, request.spec, request.parts, new Set(recipe?.byMesh.keys() ?? []));
+    this.#recipe = recipe;
+    this.#dropAccessories();
     this.#scene.add(next);
     this.#loaded.add(next);
     const hadModel = Boolean(this.#model);
@@ -256,6 +395,7 @@ export class Studio {
       this.#bounds = new Box3().setFromObject(next);
     }
     applyFinishes(next, request.spec, request.parts);
+    if (recipe) applyColorRecipe(next, request.spec, request.parts, recipe, () => this.render());
     // Remove every model that is not the one just committed: an interrupted
     // load can finish its parse and add its own model to the scene.
     for (const loaded of this.#loaded) {
@@ -269,6 +409,81 @@ export class Studio {
     return !hadModel || this.#framedModelId !== this.#modelId;
   }
 
+  /**
+   * Puts an accessory over the shown device in a finish, or takes the slot's
+   * one off (null). `lift` moves it away from the device's back (metres): a
+   * wallet rides on the case under it. Answers false when a newer call for the
+   * same slot overtook this one.
+   */
+  async setAccessory(
+    slot: AccessorySlot,
+    spec: AccessorySpec | null,
+    finish: AccessoryFinish | null,
+    lift = 0,
+  ): Promise<boolean> {
+    const token = (this.#accessoryTokens.get(slot) ?? 0) + 1;
+    this.#accessoryTokens.set(slot, token);
+    const model = this.#model;
+    const current = (): boolean => token === this.#accessoryTokens.get(slot) && model === this.#model;
+    if (!spec || !finish || !model) {
+      this.#dropAccessory(slot);
+      this.render();
+      return true;
+    }
+    let group = this.#accessories.get(slot);
+    if (!group || group.userData.cmfAccessory !== spec.id) {
+      const next = await loadAccessory(spec, document.baseURI);
+      if (!current()) {
+        disposeAccessory(next);
+        return false;
+      }
+      this.#dropAccessory(slot);
+      group = next;
+    }
+    if (group.userData.cmfAccessoryFinish !== finish.id) {
+      await applyAccessoryFinish(group, spec, finish, document.baseURI);
+      if (!current()) return false;
+    }
+    // The accessory is authored in metres in the device's own frame. Follow the
+    // device's placement and turn, but not its scale: the USD loader carries
+    // the asset's centimetres there, which would shrink the case a hundredfold.
+    // The device's back faces its -z.
+    group.position.copy(model.position);
+    group.quaternion.copy(model.quaternion);
+    group.scale.setScalar(1);
+    group.translateZ(-lift);
+    group.userData.cmfAccessoryLift = lift;
+    if (group !== this.#accessories.get(slot)) {
+      this.#accessories.set(slot, group);
+      this.#scene.add(group);
+    }
+    this.render();
+    return true;
+  }
+
+  /** What a slot shows: "<accessory>/<finish>@<lift>", or "" when empty. */
+  accessoryKey(slot: AccessorySlot): string {
+    const group = this.#accessories.get(slot);
+    return group
+      ? `${group.userData.cmfAccessory}/${group.userData.cmfAccessoryFinish}@${group.userData.cmfAccessoryLift ?? 0}`
+      : "";
+  }
+
+  #dropAccessory(slot: AccessorySlot): void {
+    const group = this.#accessories.get(slot);
+    if (!group) return;
+    this.#scene.remove(group);
+    disposeAccessory(group);
+    this.#accessories.delete(slot);
+  }
+
+  #dropAccessories(): void {
+    for (const slot of [...this.#accessories.keys()]) {
+      this.#accessoryTokens.set(slot, (this.#accessoryTokens.get(slot) ?? 0) + 1);
+      this.#dropAccessory(slot);
+    }
+  }
+
   /** Marks the loaded device as framed (the caller just framed it). */
   markFramed(): void {
     this.#framedModelId = this.#modelId;
@@ -277,7 +492,9 @@ export class Studio {
   /** Paints finishes on the loaded model; 0 when it is not the requested device. */
   paint(spec: ModelSpec, pose: string, parts: PartColors): number {
     if (!this.#model || !this.shows(spec.id, pose, Boolean(spec.motion))) return 0;
-    const changed = applyFinishes(this.#model, spec, parts);
+    const changed =
+      applyFinishes(this.#model, spec, parts) +
+      (this.#recipe ? applyColorRecipe(this.#model, spec, parts, this.#recipe, () => this.render()) : 0);
     if (changed) this.render();
     return changed;
   }
@@ -363,12 +580,13 @@ export class Studio {
       offscreen.toneMappingExposure = this.#renderer.toneMappingExposure;
       offscreen.setClearColor(0x000000, 0);
       offscreen.setSize(canvas.width, canvas.height, false);
-      const environment = await buildEnvironment(offscreen);
+      const environment = await buildEnvironment(offscreen, this.#lightKind);
       const previous = this.#scene.environment;
       this.#scene.environment = environment;
       try {
         return views.map((view) => {
           this.#snap(cameraPoseForView(bounds, view, this.#aspect()));
+          this.#followCamera();
           offscreen.render(this.#scene, this.#camera);
           return [view.name, canvas.toDataURL("image/png")];
         });
@@ -395,6 +613,8 @@ export class Studio {
 
   /** Empties the scene, for a device the studio does not render (the Duo). */
   clear(): void {
+    this.#dropAccessories();
+    this.#recipe = null;
     for (const loaded of this.#loaded) {
       this.#scene.remove(loaded);
       disposeModel(loaded);

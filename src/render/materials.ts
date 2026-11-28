@@ -1,6 +1,15 @@
 // Finishes on a loaded USD model: which mesh is which part, and painting it.
 
-import { Box3, type Material, type Mesh, type MeshPhysicalMaterial, type Object3D, type Texture, Vector3 } from "three";
+import {
+  AdditiveBlending,
+  Box3,
+  type Material,
+  Mesh,
+  MeshPhysicalMaterial,
+  type Object3D,
+  type Texture,
+  Vector3,
+} from "three";
 import { MATERIAL_PART_ALIASES, type ModelSpec, type PartColors } from "../model/catalog.ts";
 import { finishFor } from "../model/models.ts";
 
@@ -36,6 +45,46 @@ function partInName(material: StudioMaterial | undefined): string {
 }
 
 /** Trim Apple authors as true black: never a finish surface. */
+/** A lens or flash window, not a display or a back: under a tenth of the device. */
+function isSmallPart(object: Object3D, globalBounds: Box3): boolean {
+  const size = new Box3().setFromObject(object).getSize(new Vector3());
+  const device = globalBounds.getSize(new Vector3());
+  return Math.max(size.x, size.y, size.z) < 0.1 * Math.max(device.x, device.y, device.z);
+}
+
+/** Black, so it adds nothing but its reflection; additive over the glass below. */
+function glassCoat(): MeshPhysicalMaterial {
+  return new MeshPhysicalMaterial({
+    color: 0x000000,
+    roughness: 0.02,
+    metalness: 0,
+    ior: 1.5,
+    iridescence: 1,
+    iridescenceIOR: 1.38,
+    // Without a thickness map three uses the top of the range. Swept against
+    // Store photo MKD54's three lenses (mean colour inside each disc): 90 nm at
+    // 0.6 strength came 1.8 apart and neutral; no coat 19.1 (half as bright),
+    // 140 nm read brown, 110 blue.
+    iridescenceThicknessRange: [0, 90],
+    specularIntensity: 0.6,
+    transparent: true,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+}
+
+/** Near-mirror, see-through, not a display: a lens cover or a flash window. */
+function isClearGlass(material: StudioMaterial): boolean {
+  return (
+    material.transparent === true &&
+    typeof material.transmission === "number" &&
+    (material.opacity ?? 1) < 0.5 &&
+    (material.roughness ?? 1) <= 0.02 &&
+    !material.roughnessMap &&
+    !material.emissiveMap
+  );
+}
+
 function isBlackTrim(material: StudioMaterial): boolean {
   if (!material.color?.getHSL) return false;
   if (material.map || material.emissiveMap) return false;
@@ -95,17 +144,27 @@ function classifyLiveMesh(object: Object3D, globalBounds: Box3): string {
  * Gives every paintable mesh materials of its own, tagged with its part, and
  * corrects what the loaded materials get wrong for a product shot.
  */
-export function prepareLiveMaterials(model: Object3D, globalBounds: Box3, spec: ModelSpec, parts: PartColors): void {
+export function prepareLiveMaterials(
+  model: Object3D,
+  globalBounds: Box3,
+  spec: ModelSpec,
+  parts: PartColors,
+  recipeMeshes: ReadonlySet<string> = new Set(),
+): void {
   model.traverse((object) => {
-    if (!isMesh(object) || !object.material) return;
+    if (!isMesh(object) || !object.material || object.userData.cmfCoatLayer) return;
     const mesh = object;
     const sourceMaterials = materialsOf(mesh);
     for (const material of sourceMaterials) {
-      // Three can expand indexed USD st1 coordinates incorrectly. The affected
-      // maps are baked occlusion atlases, so letting WebGL sample them paints
-      // unrelated component silhouettes across the enclosure. Keep the real
-      // mesh and its colour/normal/roughness maps, but omit the invalid AO.
-      if (material.aoMap && (material.aoMap.channel > 0 || mesh.geometry?.getAttribute("uv1"))) {
+      // A device whose baked occlusion atlas does not survive loading keeps
+      // its colour/normal/roughness maps but not the AO (see bakedOcclusion).
+      // Phones keep it: without it lens rings and camera bumps sat flat on the
+      // enclosure with no contact shading (18 Pro against Store photo MKD54).
+      if (
+        spec.bakedOcclusion === false &&
+        material.aoMap &&
+        (material.aoMap.channel > 0 || mesh.geometry?.getAttribute("uv1"))
+      ) {
         material.aoMap = null;
         material.aoMapIntensity = 0;
       }
@@ -124,10 +183,45 @@ export function prepareLiveMaterials(model: Object3D, globalBounds: Box3, spec: 
       // A lit display is a light source showing an already-graded picture;
       // the film curve washed it out. Opt the panel out of tone mapping.
       if (material.emissiveMap) material.toneMapped = false;
+      // A display's emissive scale is authored for RealityKit's own tone curve
+      // (the 18 Pro's wallpaper: x1.75). Out of tone mapping it clipped the
+      // picture to white, so it is capped at 1: the wallpaper as authored.
+      if (material.emissiveMap && material.emissive) {
+        const peak =
+          Math.max(material.emissive.r, material.emissive.g, material.emissive.b) * (material.emissiveIntensity ?? 1);
+        if (peak > 1) material.emissiveIntensity = (material.emissiveIntensity ?? 1) / peak;
+      }
       material.needsUpdate = true;
+    }
+    // UsdPreviewSurface opacity on clear glass (the lens covers: roughness
+    // 0.001, opacity 0.175, IOR 1.5) leaves the reflection whole; three's alpha
+    // blend scales it with the opacity, and every lens read as a flat black
+    // disc. A reflection-only layer over the glass gives it back, with the
+    // thin-film colour of a lens's anti-reflection coating. Small glass only:
+    // over the display's cover it washed the screen out to white.
+    if (sourceMaterials.some(isClearGlass) && !mesh.userData.cmfGlassCoat && isSmallPart(mesh, globalBounds)) {
+      const coat = new Mesh(mesh.geometry, glassCoat());
+      coat.name = `${mesh.name}-coat`;
+      coat.userData.cmfCoatLayer = true;
+      mesh.userData.cmfGlassCoat = true;
+      mesh.add(coat);
     }
     const namedPart = sourceMaterials.map(partInName).find(Boolean) ?? "";
     const partId = namedPart || spec.meshParts?.[mesh.name] || classifyLiveMesh(mesh, globalBounds);
+    if (recipeMeshes.has(mesh.name)) {
+      // Apple's colour recipe paints this mesh (tooling/cmf-color-recipe.mjs); it needs materials of its own.
+      const owned = sourceMaterials.map((material) => {
+        const copy = material.clone() as StudioMaterial;
+        const part = partId && Object.hasOwn(parts, partId) ? partId : undefined;
+        copy.userData = { ...material.userData, cmfRecipe: true, ...(part ? { cmfPart: part } : {}) };
+        const relief = spec.surfaceRelief ?? 1;
+        if (copy.normalMap && copy.normalScale && relief !== 1) copy.normalScale.multiplyScalar(relief);
+        if (copy.transparent) copy.depthWrite = false;
+        return copy;
+      });
+      mesh.material = Array.isArray(mesh.material) ? owned : (owned[0] ?? mesh.material);
+      return;
+    }
     if (!partId || !Object.hasOwn(parts, partId)) return;
     // The server refuses to recolour black trim (lens glass and rings, bezels,
     // antenna lines). Live recolouring agrees, or the viewport would paint
@@ -138,7 +232,13 @@ export function prepareLiveMaterials(model: Object3D, globalBounds: Box3, spec: 
       // Every material the loader makes is cloneable into its own type.
       const copy = material.clone() as StudioMaterial;
       copy.userData = { ...material.userData, cmfPart: partId };
-      if (copy.aoMap) {
+      // A device's usdz is one colourway, and its finish map bakes that colour: tinting it with another finish
+      // multiplies the two (silver over the 17 Pro's orange back glass read brown). The export already paints each
+      // part from the finish alone, dropping the map's colour connection; the viewport agrees, and the grain maps
+      // (normal, roughness, occlusion) stay. A model with Apple's colour recipe is different: Apple ships a texture
+      // per colour there, and its meshes are painted by the recipe before this point.
+      if (!spec.colorRecipe && copy.map && !copy.emissiveMap) copy.map = null;
+      if (copy.aoMap && spec.bakedOcclusion === false) {
         copy.aoMap = null;
         copy.aoMapIntensity = 0;
       }
@@ -148,6 +248,8 @@ export function prepareLiveMaterials(model: Object3D, globalBounds: Box3, spec: 
         copy.metalness = Math.max(copy.metalness ?? 0, 0.8);
         copy.roughness = Math.min(copy.roughness ?? 1, 0.32);
       }
+      const relief = spec.surfaceRelief ?? 1;
+      if (copy.normalMap && copy.normalScale && relief !== 1) copy.normalScale.multiplyScalar(relief);
       if (copy.transparent) copy.depthWrite = false;
       return copy;
     });
@@ -162,7 +264,7 @@ export function applyFinishes(model: Object3D, spec: ModelSpec, parts: PartColor
     for (const material of materialsOf(object)) {
       const tagged = material.userData?.cmfPart;
       const partId = (typeof tagged === "string" && tagged) || partInName(material);
-      if (!partId || !material.color?.set) continue;
+      if (!partId || !material.color?.set || material.userData?.cmfRecipe) continue;
       material.color.set(finishFor(spec, parts[partId]).hex);
       material.needsUpdate = true;
       changed += 1;

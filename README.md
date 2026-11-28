@@ -7,6 +7,10 @@ orbit it, jump to named views, open the laptop's lid or fold the folding phone.
 Export the finished device as a USDZ for Quick Look and AR, the named views as
 PNGs, and the fold as a video.
 
+Share an outfit as a link and a card: the link carries the whole outfit and
+view in its query (`src/model/outfit.ts`, no server), and whoever opens it sees
+it read-only and can remix it into their own.
+
 ## Screenshots
 
 Captured running inside the AI System 6 desk: Classic on the left, Liquid Glass on the right.
@@ -52,6 +56,7 @@ downloads. Inside a desk it asks the host for:
 | `service.request` `cmf.exportUsdz` | that server build, used only when the model file cannot be fetched |
 | `menu.command`, `menu.state` | the File, Recipe and View menus, with the current view checked |
 | `lifecycle.suspend` / `resume` / `dispose` | stopping the render loop while the window is away |
+| `welcome.launch` / `launch.changed` | an outfit link (`?launch=cmf-studio&outfit=…`), opened read-only until remixed |
 
 USDZ export runs in the browser from the shipped model. The server path
 (`cmf.exportUsdz`) is a fallback that needs a host desk offering that service;

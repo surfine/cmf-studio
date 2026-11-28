@@ -1,0 +1,619 @@
+{
+ "source": "iphone-18-pro-e-sim.usdz",
+ "component": "UBGArkKGrAMRRnj",
+ "materials": {
+  "mEyfsugDbInWtmQ": {
+   "meshes": [
+    "ezeCtoGqBgkuXkM"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.0478,
+      0.0485275,
+      0.05
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.1,
+      0.04,
+      0.047
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.361063,
+      0.455961,
+      0.729347
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.499988,
+      0.507594,
+      0.523
+     ]
+    }
+   }
+  },
+  "VQDOOwQiAAkEseS": {
+   "meshes": [
+    "FzKsPaOIjOtYXyx"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/ozMyGTowiEniIKI.png"
+    },
+    "Burgundy": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/udoRGnBtuGXqKBw.png"
+    },
+    "Glacier": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/hMvYDZQQhWJKPek.png"
+    },
+    "Silver": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/haiOGhJxPVnXpLR.png"
+    }
+   }
+  },
+  "KSynYqGGNGMUJti": {
+   "meshes": [
+    "EHjrGDHNHzgNjtE"
+   ],
+   "colours": {
+    "Black": {
+     "emissiveColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/sYSiFKwyndDoOfT.jpg"
+    },
+    "Burgundy": {
+     "emissiveColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/YdpTjeQvCBWCMKR.jpg"
+    },
+    "Glacier": {
+     "emissiveColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/pMCUHrXFoskvAnX.jpg"
+    },
+    "Silver": {
+     "emissiveColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/iOEORLKDNbHPXmM.jpg"
+    }
+   }
+  },
+  "IxiedJEUxrDhLIX": {
+   "meshes": [
+    "lHgsWfYosJjEHHx",
+    "nWyRniYpXOXakrY"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/xVmnUVjeBQbcboE.png"
+    },
+    "Burgundy": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/TmzVuvAAiiUepdl.png"
+    },
+    "Glacier": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/cdDgSjDGIojYKog.png"
+    },
+    "Silver": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/zVBODeQZzUJSryr.png"
+    }
+   }
+  },
+  "yPeTOPaiWwFMSdb": {
+   "meshes": [
+    "OJBuOCGZCRKIKuX"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0,
+      0,
+      0
+     ],
+     "metallic": 1,
+     "roughness": 0.22
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0782883,
+      0.042455,
+      0.0486156
+     ],
+     "metallic": 1,
+     "roughness": 0.22
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.449129,
+      0.568123,
+      0.911407
+     ],
+     "metallic": 0.6,
+     "roughness": 0.2
+    },
+    "Silver": {
+     "diffuseColor": [
+      1,
+      1,
+      0.981897
+     ],
+     "metallic": 0.4,
+     "roughness": 0.2
+    }
+   }
+  },
+  "WElbLmMkunjUugH": {
+   "meshes": [
+    "tSzbeyqDWPqajtE"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.05,
+      0.0475417,
+      0.0475
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/xVmnUVjeBQbcboE.png",
+     "metallic": 0.87
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.12,
+      0.03,
+      0.0405
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/TmzVuvAAiiUepdl.png",
+     "metallic": 0.87
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.3025,
+      0.389583,
+      0.55
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/cdDgSjDGIojYKog.png",
+     "metallic": 0.7
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.65358,
+      0.656,
+      0.641568
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/zVBODeQZzUJSryr.png",
+     "metallic": 0.67
+    }
+   }
+  },
+  "bKCxnOaKtDpUlmo": {
+   "meshes": [
+    "CkWvqHNVFiGJvpB",
+    "gVjDdjCvpxUAQBO",
+    "jBMFTYJdkiLEILT",
+    "kVoChGBtLBcaCVZ"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.01956,
+      0.019714,
+      0.02
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.046,
+      0.0184,
+      0.0229995
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.223984,
+      0.278586,
+      0.43388
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.404947,
+      0.406448,
+      0.397492
+     ]
+    }
+   }
+  },
+  "hGSiEINnkluBUrq": {
+   "meshes": [
+    "BmSvIMTLRwhIMei",
+    "QpCUTBrfGeqSJlQ",
+    "XelLsxQxbVjyAEf"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.03912,
+      0.039428,
+      0.04
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0610189,
+      0.033111,
+      0.0366626
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.249444,
+      0.313996,
+      0.499458
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.499032,
+      0.507021,
+      0.522
+     ]
+    }
+   }
+  },
+  "nuwSyerWvJfhsMd": {
+   "meshes": [
+    "OLElVJaUyUAkJTK",
+    "eCqaCdRQIHdBJaT"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.01956,
+      0.019714,
+      0.02
+     ],
+     "metallic": 0.4
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.055813,
+      0.018395,
+      0.021479
+     ],
+     "metallic": 0
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.327371,
+      0.413208,
+      0.620916
+     ],
+     "metallic": 0
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.353649,
+      0.354692,
+      0.348461
+     ],
+     "metallic": 0
+    }
+   }
+  },
+  "vUgmkmbQjXTaqEc": {
+   "meshes": [
+    "IhutpDtXiHOXZQQ",
+    "LkVIMuvQdyqClrs",
+    "MLXiLvzAcyadwsO",
+    "NcBqtfiyUjLPtgA",
+    "PiNlHXRokKeMMue",
+    "jqYpZXBXqpFfXIv",
+    "tGmDwIVAJzsXtCr",
+    "tOqBbRZfYgrynTi",
+    "vSUfuJuwHtQnJFM"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.0272118,
+      0.0261731,
+      0.0261731
+     ],
+     "metallic": 0.87
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0889815,
+      0.0412228,
+      0.0484116
+     ],
+     "metallic": 0.87
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.561018,
+      0.666546,
+      0.955105
+     ],
+     "metallic": 0.77
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.855216,
+      0.858457,
+      0.839127
+     ],
+     "metallic": 0.67
+    }
+   }
+  },
+  "vmHtEpzvjsKvWzR": {
+   "meshes": [
+    "BBOLhsUzCqVnqIr"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.00868242,
+      0.00831687,
+      0.00831053
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0462037,
+      0.00929398,
+      0.0133251
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.561018,
+      0.666546,
+      0.955105
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.733296,
+      0.738845,
+      0.705916
+     ]
+    }
+   }
+  },
+  "NTEUvFZCGwiAbXI": {
+   "meshes": [
+    "RkmKFSzCSaemljP"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.0272118,
+      0.0261731,
+      0.0261731
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0835351,
+      0.0445559,
+      0.0494928
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.356933,
+      0.427284,
+      0.620916
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.65358,
+      0.656,
+      0.641568
+     ]
+    }
+   }
+  },
+  "crYYDRbonRWlXIT": {
+   "meshes": [
+    "uzPNjLhCsKQHKkA"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.0173891,
+      0.0166618,
+      0.0166494
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0637238,
+      0.0231367,
+      0.0288469
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.561018,
+      0.666546,
+      0.955105
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.733296,
+      0.738845,
+      0.705916
+     ]
+    }
+   }
+  },
+  "VHayjpcemEFwuHx": {
+   "meshes": [
+    "fTEcTQJusaOoXRx"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.202653,
+      0.254654,
+      0.380056
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.380056,
+      0.233022,
+      0.250238
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.0862332,
+      0.157439,
+      0.380056
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.380056,
+      0.380056,
+      0.380056
+     ]
+    }
+   }
+  },
+  "LcWrUUjMeaSXpwZ": {
+   "meshes": [
+    "eMqbNZEirboZmlk"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/BecYaxtIoQhaTDC.png"
+    },
+    "Burgundy": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/BecYaxtIoQhaTDC.png"
+    },
+    "Glacier": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/xcbGbChigHGEmpW.png"
+    },
+    "Silver": {
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/xcbGbChigHGEmpW.png"
+    }
+   }
+  },
+  "fREYAZareuwsSmV": {
+   "meshes": [
+    "NHIflnmDqkYynWz"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.349643,
+      0.365929,
+      0.382649
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.485911,
+      0.473004,
+      0.474927
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.538235,
+      0.565031,
+      0.603827
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.577063,
+      0.590357,
+      0.603827
+     ]
+    }
+   }
+  },
+  "DodbyqhrrBLNbcB": {
+   "meshes": [
+    "FbSppUTjlJPBJxO"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.0116454,
+      0.0116454,
+      0.0116454
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/ucFExOATvHJJuQp.png",
+     "metallic": 0.3
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0558131,
+      0.0183952,
+      0.0214789
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/wFIvzqeRiEsoYXe.png",
+     "metallic": 0.3
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.408132,
+      0.516643,
+      0.777554
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/NtrMWcZSfIQHrGc.png",
+     "metallic": 0.4
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.690254,
+      0.692071,
+      0.676573
+     ],
+     "diffuseColorMap": "jRjgayqEXbzTktO/gXchPUVGRAkMWSE/SsQAEoPnxZJybcr.png",
+     "metallic": 0.5
+    }
+   }
+  },
+  "ZKYcumThEAllgKc": {
+   "meshes": [
+    "AMGhLuACKLHpcxk"
+   ],
+   "colours": {
+    "Black": {
+     "diffuseColor": [
+      0.00719441,
+      0.00691585,
+      0.00691123
+     ]
+    },
+    "Burgundy": {
+     "diffuseColor": [
+      0.0558131,
+      0.0183952,
+      0.0214789
+     ]
+    },
+    "Glacier": {
+     "diffuseColor": [
+      0.408132,
+      0.516054,
+      0.777554
+     ]
+    },
+    "Silver": {
+     "diffuseColor": [
+      0.691925,
+      0.693908,
+      0.678368
+     ]
+    }
+   }
+  }
+ }
+}

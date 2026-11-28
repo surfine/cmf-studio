@@ -1,6 +1,6 @@
 {
   "id": "cmf-studio",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "protocol": 1,
   "kit": ">=1 <2",
   "windows": [
@@ -43,6 +43,12 @@
               "action": "cmf-export-usdz",
               "labelKey": "cmf_export_usdz",
               "conditionId": "cmf-export-usdz"
+            },
+            {
+              "type": "item",
+              "action": "cmf-share",
+              "labelKey": "cmf_share",
+              "conditionId": "cmf-share"
             },
             {
               "type": "item",
@@ -126,7 +132,8 @@
       "menu_view": "View",
       "cmf_view_front": "Front",
       "cmf_view_back": "Back",
-      "cmf_view_side": "Side"
+      "cmf_view_side": "Side",
+      "cmf_share": "Share Outfit…"
     },
     "zh": {
       "cmf_studio_title": "配色工作台",
@@ -141,7 +148,8 @@
       "menu_view": "查看",
       "cmf_view_front": "正面",
       "cmf_view_back": "背面",
-      "cmf_view_side": "侧面"
+      "cmf_view_side": "侧面",
+      "cmf_share": "分享搭配…"
     }
   }
 }
