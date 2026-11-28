@@ -876,7 +876,7 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       buttons: "#2c1821",
     },
     [1, 1, 1],
-    [1.4, 1.4, 1.4],
+    [1.75, 1.75, 1.75],
   ),
   techwoven(
     "mulberry",
@@ -889,7 +889,7 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       buttons: "#341529",
     },
     [1, 1, 1],
-    [1.4, 1.4, 1.4],
+    [1.75, 1.75, 1.75],
   ),
   techwoven(
     "olive",
@@ -902,7 +902,7 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       buttons: "#26271e",
     },
     [1, 1, 1],
-    [1.4, 1.4, 1.4],
+    [1.75, 1.75, 1.75],
   ),
   techwoven(
     "taupe",
@@ -915,7 +915,7 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       buttons: "#322e2f",
     },
     [1, 1, 1],
-    [1.4, 1.4, 1.4],
+    [1.75, 1.75, 1.75],
   ),
   techwoven(
     "chambrayBlue",
@@ -928,7 +928,7 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       buttons: "#282e42",
     },
     [1, 1, 1],
-    [1.4, 1.4, 1.4],
+    [1.75, 1.75, 1.75],
   ),
   techwoven(
     "black",
@@ -941,7 +941,7 @@ const TECHWOVEN_18_PRO_FINISHES: readonly AccessoryFinish[] = [
       buttons: "#1a1c21",
     },
     [1, 1, 1],
-    [1.4, 1.4, 1.4],
+    [1.75, 1.75, 1.75],
   ),
 ];
 

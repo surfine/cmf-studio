@@ -3,6 +3,7 @@
 // own hierarchy so the device's part painting never reaches an accessory material.
 
 import {
+  Box3,
   type BufferAttribute,
   type BufferGeometry,
   CustomBlending,
@@ -191,6 +192,8 @@ export async function applyAccessoryFinish(
  * RealityKit-calibrated object studio. A null env returns the accessory to the scene's light.
  */
 export function useAccessoryLight(group: Object3D, env: Texture | null, intensity = 1, photoKeys = false): void {
+  // The near key's falloff is expressed against the case's half-height in view space.
+  const half = new Box3().setFromObject(group).getSize(new Vector3()).y / 2 || 1;
   group.traverse((object) => {
     if (!isMesh(object)) return;
     const list = Array.isArray(object.material) ? object.material : [object.material];
@@ -198,7 +201,7 @@ export function useAccessoryLight(group: Object3D, env: Texture | null, intensit
       if (!isStandard(material)) continue;
       material.envMap = env;
       material.envMapIntensity = intensity;
-      if (photoKeys) applyPhotoKey(material);
+      if (photoKeys) applyPhotoKey(material, half);
       material.needsUpdate = true;
     }
   });
@@ -212,16 +215,31 @@ const PHOTO_KEYS = [
   { direction: [0.05, 0.95, 0.2] as const, specular: 0.8, roughness: 0.35 },
 ];
 
-function applyPhotoKey(material: MeshStandardMaterial): void {
+/** The Store studio's key stands near the product, so the woven back darkens toward the bottom (MKD54: 36 % in
+ * linear light from the top edge to the bottom). An environment map is infinitely far away and lights a flat back
+ * evenly; this smooth view-space falloff restores the gradient. Gated to the fabric: the metal trim and the sapphire
+ * keep the environment alone, as the photo's trim does. */
+const FABRIC_FALLOFF = 0.33;
+
+function applyPhotoKey(material: MeshStandardMaterial, halfHeight: number): void {
   const keys = PHOTO_KEYS.map((key) => ({ ...key }));
+  const falloff = /^TechWoven_/.test(material.name) ? FABRIC_FALLOFF : 0;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uKeyDirections = { value: keys.map((key) => new Vector3(...key.direction)) };
     shader.uniforms.uKeySpeculars = { value: keys.map((key) => key.specular) };
     shader.uniforms.uKeyRoughnesses = { value: keys.map((key) => key.roughness) };
+    shader.uniforms.uFabricFalloff = { value: falloff };
+    shader.uniforms.uCaseHalf = { value: halfHeight };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying float vLightY;")
+      .replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvLightY = ( modelViewMatrix * vec4( position, 1.0 ) ).y;",
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         "#include <common>",
-        "#include <common>\nuniform vec3 uKeyDirections[2];\nuniform float uKeySpeculars[2];\nuniform float uKeyRoughnesses[2];",
+        "#include <common>\nuniform vec3 uKeyDirections[2];\nuniform float uKeySpeculars[2];\nuniform float uKeyRoughnesses[2];\nuniform float uFabricFalloff;\nuniform float uCaseHalf;\nvarying float vLightY;",
       )
       .replace(
         "#include <lights_fragment_begin>",
@@ -240,6 +258,13 @@ for ( int keyIndex = 0; keyIndex < 2; keyIndex ++ ) {
     reflectedLight.directSpecular += uKeySpeculars[ keyIndex ] * keyD * keyF * keyNdl;
   }
 }`,
+      )
+      .replace(
+        "#include <lights_fragment_end>",
+        `#include <lights_fragment_end>
+float fabricFalloff = 1.0 + uFabricFalloff * clamp( vLightY / max( uCaseHalf, 0.0001 ), -1.0, 1.0 );
+reflectedLight.indirectDiffuse *= fabricFalloff;
+reflectedLight.indirectSpecular *= fabricFalloff;`,
       );
   };
   material.customProgramCacheKey = () => "accessory-photo-key";
