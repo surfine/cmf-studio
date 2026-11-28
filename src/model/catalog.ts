@@ -822,6 +822,8 @@ export interface AccessorySpec {
    * as a hard wedge beside the logo at this size.
    */
   readonly vertexColourStrength?: number;
+  /** The Store studio's key as a term of the case's own shader: an environment map cannot make its edge highlight. */
+  readonly photoKeys?: boolean;
   readonly finishes: readonly AccessoryFinish[];
 }
 
@@ -1043,6 +1045,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     folder: "assets/accessories/iphone-18-pro-techwoven/",
     model: "case.glb",
     backLift: CASE_18_PRO_BACK_LIFT,
+    photoKeys: true,
     finishes: TECHWOVEN_18_PRO_FINISHES,
   },
   {

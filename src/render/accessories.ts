@@ -18,6 +18,7 @@ import {
   SRGBColorSpace,
   type Texture,
   TextureLoader,
+  Vector3,
 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -189,7 +190,7 @@ export async function applyAccessoryFinish(
  * material's envMap wins over the scene's, so a case can be lit as the photos were while the phone keeps the
  * RealityKit-calibrated object studio. A null env returns the accessory to the scene's light.
  */
-export function useAccessoryLight(group: Object3D, env: Texture | null, intensity = 1): void {
+export function useAccessoryLight(group: Object3D, env: Texture | null, intensity = 1, photoKeys = false): void {
   group.traverse((object) => {
     if (!isMesh(object)) return;
     const list = Array.isArray(object.material) ? object.material : [object.material];
@@ -197,9 +198,51 @@ export function useAccessoryLight(group: Object3D, env: Texture | null, intensit
       if (!isStandard(material)) continue;
       material.envMap = env;
       material.envMapIntensity = intensity;
+      if (photoKeys) applyPhotoKey(material);
       material.needsUpdate = true;
     }
   });
+}
+
+/** The Store studio's key, as two grazing terms on the case's own shader: an environment map cannot make the sharp
+ * edge highlights Apple's photos show, and a scene light would also light the device. View space, so they stay
+ * upper-left for the viewer as the camera turns, like the photos: one grazes the left edge, one the top. */
+const PHOTO_KEYS = [
+  { direction: [-0.85, 0.3, 0.15] as const, specular: 1.4, roughness: 0.28 },
+  { direction: [0.05, 0.95, 0.2] as const, specular: 0.8, roughness: 0.35 },
+];
+
+function applyPhotoKey(material: MeshStandardMaterial): void {
+  const keys = PHOTO_KEYS.map((key) => ({ ...key }));
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uKeyDirections = { value: keys.map((key) => new Vector3(...key.direction)) };
+    shader.uniforms.uKeySpeculars = { value: keys.map((key) => key.specular) };
+    shader.uniforms.uKeyRoughnesses = { value: keys.map((key) => key.roughness) };
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        "#include <common>\nuniform vec3 uKeyDirections[2];\nuniform float uKeySpeculars[2];\nuniform float uKeyRoughnesses[2];",
+      )
+      .replace(
+        "#include <lights_fragment_begin>",
+        `#include <lights_fragment_begin>
+for ( int keyIndex = 0; keyIndex < 2; keyIndex ++ ) {
+  vec3 keyDir = normalize( uKeyDirections[ keyIndex ] );
+  float keyNdl = saturate( dot( geometryNormal, keyDir ) );
+  if ( keyNdl > 0.0 ) {
+    vec3 keyHalf = normalize( keyDir + geometryViewDir );
+    float keyNdH = saturate( dot( geometryNormal, keyHalf ) );
+    float keyRough = clamp( uKeyRoughnesses[ keyIndex ], 0.03, 1.0 );
+    float keyA = keyRough * keyRough;
+    float keyA2 = keyA * keyA;
+    float keyD = keyA2 / ( 3.14159265 * pow( keyNdH * keyNdH * ( keyA2 - 1.0 ) + 1.0, 2.0 ) );
+    float keyF = 0.04 + 0.96 * pow( 1.0 - saturate( dot( keyHalf, geometryViewDir ) ), 5.0 );
+    reflectedLight.directSpecular += uKeySpeculars[ keyIndex ] * keyD * keyF * keyNdl;
+  }
+}`,
+      );
+  };
+  material.customProgramCacheKey = () => "accessory-photo-key";
 }
 
 /**

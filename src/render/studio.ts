@@ -484,7 +484,7 @@ export class Studio {
     }
     // The photos' studio is dimmer than the object studio at the same intensity; 1.7 met the photos' body levels
     // (judge.py b1-b4: 5.8-7.0 vs 18-25 at 1.0).
-    useAccessoryLight(group, this.#accessoryEnv, 1.7);
+    useAccessoryLight(group, this.#accessoryEnv, 1.7, spec.photoKeys === true);
     // The accessory is authored in metres in the device's own frame. Follow the
     // device's placement and turn, but not its scale: the USD loader carries
     // the asset's centimetres there, which would shrink the case a hundredfold.
