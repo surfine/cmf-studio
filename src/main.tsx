@@ -1,6 +1,16 @@
 import { render } from "preact";
 import { Controller } from "./app/controller.ts";
-import { connect, onLanguage, onLaunch, onLifecycle, onMenuCommand, pushMenuState, setTitle } from "./bridge/bridge.ts";
+import {
+  connect,
+  onAppearance,
+  onLanguage,
+  onLaunch,
+  onLifecycle,
+  onMenuCommand,
+  pushMenuState,
+  setTitle,
+} from "./bridge/bridge.ts";
+import { cardAppearanceId } from "./share/appearance-ids.ts";
 import { App } from "./ui/App.tsx";
 import "./styles/cmf-studio.css";
 
@@ -15,6 +25,10 @@ async function main(): Promise<void> {
     suspend: (cause) => studio.suspend(cause),
     resume: () => studio.resume(),
     dispose: () => studio.dispose(),
+  });
+  // The card's default dress is the appearance the desk shows this window in.
+  onAppearance(client, (appearance) => {
+    studio.deskAppearance.value = cardAppearanceId(appearance.id);
   });
   onLanguage(client, (language) => {
     studio.language.value = language;

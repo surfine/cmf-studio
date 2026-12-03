@@ -4,12 +4,15 @@ A colour, material and finish workbench for real devices. Pick a phone or the
 laptop, choose a part, paint it with one of the finishes the manufacturer
 actually ships for that device, and look at the result as a live 3D model:
 orbit it, jump to named views, open the laptop's lid or fold the folding phone.
-Export the finished device as a USDZ for Quick Look and AR, the named views as
-PNGs, and the fold as a video.
+Export the finished device as a USDZ for Quick Look and AR (with its case and
+wallet on, when it wears them), the named views as PNGs, and the fold as a
+video.
 
 Share an outfit as a link and a card: the link carries the whole outfit and
 view in its query (`src/model/outfit.ts`, no server), and whoever opens it sees
-it read-only and can remix it into their own.
+it read-only and can remix it into their own. The card is drawn in the desk's
+current appearance, and the share sheet can dress it in any of the desk's
+twelve; on the desk, the short link previews with the card you chose.
 
 ## Screenshots
 

@@ -9,10 +9,11 @@
 // supplies the arrangement.
 
 import type { TargetedKeyboardEvent } from "preact";
-import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type Controller, sharedIssueMessage, type Translate } from "../app/controller.ts";
 import { type AccessoryFinish, type AccessorySpec, MODELS, type ModelSpec } from "../model/catalog.ts";
 import { finishFor } from "../model/models.ts";
+import { CARD_APPEARANCES } from "../share/appearances.ts";
 import type { StringKey } from "../strings/index.ts";
 import { openingPreset, shownPreset, type Thumb, thumbPath } from "./thumbs.ts";
 
@@ -32,7 +33,7 @@ function rovingKeys(orientation: "vertical" | "horizontal", selector: string) {
   return (event: TargetedKeyboardEvent<HTMLElement>): void => {
     if (![previous, next, "Home", "End"].includes(event.key)) return;
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(selector)].filter(
-      (button) => !button.disabled,
+      (button) => !button.disabled && button.checkVisibility(),
     );
     // Only compared by identity; a non-button simply is not found.
     const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -279,10 +280,72 @@ function MotionControls({ studio }: Props) {
   );
 }
 
+/** How many named views stand on the strip; the rest wait one step away, behind More. */
+const PRIMARY_VIEWS = 3;
+
+/**
+ * The named views as one calm strip: the first few as segments, the rest in a
+ * small panel behind More (the store's studios show two or three). When a view
+ * from the panel is on the stage, More takes its name. Every view keeps a
+ * keyboard path: arrows along the strip, Tab to More, arrows in the panel.
+ */
 function ViewSwitch({ studio }: Props) {
   const t = studio.t.value;
   const selected = studio.selectedView.value;
   const custom = studio.viewIsCustom.value;
+  const views = studio.views.value;
+  const panelId = useId();
+  const panel = useRef<HTMLFieldSetElement>(null);
+  const pointerOpened = useRef(false);
+  const split = views.length > PRIMARY_VIEWS + 2;
+  const primary = split ? views.slice(0, PRIMARY_VIEWS) : views;
+  const rest = split ? views.slice(PRIMARY_VIEWS) : [];
+  const restChosen = custom ? undefined : rest.find((view) => view.name === selected);
+  // The strip keeps one Tab stop: the chosen segment, or the first when the choice is elsewhere.
+  const stripStop = primary.some((view) => view.name === selected) ? selected : primary[0]?.name;
+  const segment = (view: (typeof views)[number], inPanel: boolean) => {
+    const active = !custom && view.name === selected;
+    return (
+      <button
+        key={view.name}
+        type="button"
+        data-cmf-view={view.name}
+        aria-pressed={active}
+        tabIndex={inPanel || view.name === stripStop ? 0 : -1}
+        onClick={() => {
+          studio.selectView(view.name);
+          if (inPanel) panel.current?.hidePopover();
+        }}
+      >
+        {t(view.labelKey)}
+      </button>
+    );
+  };
+  // A keyboard open enters the panel on the chosen view; a pointer open leaves focus on More.
+  const enterPanel = (): void => {
+    const items = [...(panel.current?.querySelectorAll<HTMLButtonElement>("[data-cmf-view]") ?? [])];
+    (items.find((item) => item.getAttribute("aria-pressed") === "true") ?? items[0])?.focus();
+  };
+  const onToggle = (event: Event): void => {
+    const open = (event as ToggleEvent).newState === "open";
+    panel.current?.previousElementSibling?.setAttribute("aria-expanded", String(open));
+    // The toggle event is queued: a key pressed meanwhile already moved focus, so only enter when nothing did.
+    if (!open || pointerOpened.current || panel.current?.contains(document.activeElement)) return;
+    enterPanel();
+  };
+  // Arrows move within the panel without choosing; Enter or a click chooses and closes.
+  const onPanelKeys = (event: TargetedKeyboardEvent<HTMLElement>): void => {
+    if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    const items = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("[data-cmf-view]")];
+    const index = items.indexOf(document.activeElement as HTMLButtonElement);
+    const back = event.key === "ArrowUp" || event.key === "ArrowLeft";
+    let target = index < 0 ? 0 : (index + (back ? -1 : 1) + items.length) % items.length;
+    if (event.key === "Home") target = 0;
+    if (event.key === "End") target = items.length - 1;
+    items[target]?.focus();
+  };
   return (
     <div
       class="cmf-segmented cmf-view-strip"
@@ -291,21 +354,46 @@ function ViewSwitch({ studio }: Props) {
       title={t("balloon_cmf_views")}
       onKeyDown={rovingKeys("horizontal", "[data-cmf-view]")}
     >
-      {studio.views.value.map((view) => {
-        const active = !custom && view.name === selected;
-        return (
+      {primary.map((view) => segment(view, false))}
+      {split ? (
+        <>
           <button
-            key={view.name}
             type="button"
-            data-cmf-view={view.name}
-            aria-pressed={active}
-            tabIndex={view.name === selected ? 0 : -1}
-            onClick={() => studio.selectView(view.name)}
+            class={`cmf-view-more${restChosen ? " is-current" : ""}`}
+            data-cmf-view-more
+            aria-expanded="false"
+            aria-label={restChosen ? `${t("cmf_view_more")}: ${t(restChosen.labelKey)}` : t("cmf_view_more")}
+            {...({ popovertarget: panelId } as Record<string, string>)}
+            onPointerDown={() => {
+              pointerOpened.current = true;
+            }}
+            onKeyDown={(event) => {
+              pointerOpened.current = false;
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                event.stopPropagation();
+                // Open and enter in the same task, so the next key already lands inside the panel.
+                if (!panel.current?.matches(":popover-open")) panel.current?.showPopover();
+                enterPanel();
+              }
+            }}
           >
-            {t(view.labelKey)}
+            <span>{restChosen ? t(restChosen.labelKey) : t("cmf_view_more")}</span>
+            <span class="cmf-view-more-mark" aria-hidden="true" />
           </button>
-        );
-      })}
+          <fieldset
+            id={panelId}
+            ref={panel}
+            class="cmf-view-panel"
+            aria-label={t("cmf_view_more")}
+            {...({ popover: "auto" } as Record<string, string>)}
+            onToggle={onToggle}
+            onKeyDown={onPanelKeys}
+          >
+            {rest.map((view) => segment(view, true))}
+          </fieldset>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -926,6 +1014,23 @@ function ShareSheet({ studio }: Props) {
               <p>{sheet.failed ? studio.status.value(t) : t("cmf_card_making")}</p>
             )}
           </div>
+          <label class="cmf-share-style">
+            <span>{t("cmf_share_style")}</span>
+            <select
+              class="kit-select"
+              value={sheet.appearance}
+              disabled={!sheet.card && !sheet.failed}
+              data-cmf-card-appearance
+              onChange={(event) => void studio.chooseCardAppearance(event.currentTarget.value)}
+            >
+              {CARD_APPEARANCES.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {t(entry.labelKey)}
+                  {entry.id === studio.deskAppearance.value ? ` ${t("cmf_share_style_desk")}` : ""}
+                </option>
+              ))}
+            </select>
+          </label>
           <label class="cmf-share-link">
             <span>{t("cmf_share_link")}</span>
             <input

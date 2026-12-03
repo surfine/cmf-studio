@@ -339,6 +339,138 @@ button {
   opacity: var(--kit-disabled-opacity, 0.56);
 }
 
+/* ---- the views: a few on the strip, the rest one step away --------------- */
+
+.cmf-view-strip {
+  align-items: center;
+}
+
+.cmf-view-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cmf-view-more-mark {
+  width: 0;
+  height: 0;
+  border-inline: 4px solid transparent;
+  border-block-start: 5px solid currentColor;
+  opacity: 0.7;
+}
+
+.cmf-view-more[aria-expanded="true"] .cmf-view-more-mark {
+  rotate: 180deg;
+}
+
+.cmf-segmented .cmf-view-more.is-current {
+  background: var(--cmf-seg-on-bg);
+  box-shadow: var(--cmf-seg-on-shadow);
+  color: var(--cmf-seg-on-fg);
+}
+
+.cmf-view-panel {
+  box-sizing: border-box;
+  min-width: 160px;
+  padding: 4px;
+  border: var(--cmf-seg-border);
+  border-radius: min(var(--cmf-seg-radius), 12px);
+  background: var(--cmf-page);
+  color: var(--cmf-ink);
+  font-family: var(--cmf-font);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
+}
+
+.cmf-view-panel:popover-open {
+  display: grid;
+  gap: 2px;
+}
+
+.cmf-view-panel button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: min(var(--cmf-seg-radius), 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cmf-view-panel button[aria-pressed="true"] {
+  background: var(--cmf-seg-on-bg);
+  color: var(--cmf-seg-on-fg);
+}
+
+:root[data-appearance="liquid-glass"] .cmf-view-panel {
+  border: 0;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.96);
+}
+
+:root[data-appearance="liquid-glass"] .cmf-view-panel button[aria-pressed="true"] {
+  background: rgb(0 0 0 / 0.06);
+  color: #1d1d1f;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cmf-view-panel button:hover:not([aria-pressed="true"]) {
+    background: var(--cmf-seg-bg);
+  }
+}
+
+/* Above More, centred on it, flipping below when the stage has no room. */
+@supports (position-area: block-start) {
+  .cmf-view-panel {
+    inset: auto;
+    margin: 0 0 6px;
+    position-area: block-start;
+    position-try-fallbacks: flip-block;
+  }
+}
+
+/* Without anchor positioning the panel is a sheet along the bottom edge. */
+@supports not (position-area: block-start) {
+  .cmf-view-panel {
+    position: fixed;
+    inset: auto 8px 8px;
+    width: auto;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cmf-view-panel {
+    opacity: 0;
+    transition:
+      opacity 0.12s ease-out,
+      display 0.12s allow-discrete,
+      overlay 0.12s allow-discrete;
+  }
+
+  .cmf-view-panel:popover-open {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+:root[data-touch="true"] .cmf-view-panel button {
+  min-height: 44px;
+}
+
+@media (pointer: coarse) {
+  .cmf-view-panel button {
+    min-height: 44px;
+  }
+}
+
 /* ---- form and fold ------------------------------------------------------- */
 
 .cmf-motion-controls {
@@ -892,9 +1024,15 @@ dialog::backdrop {
   text-align: center;
 }
 
+.cmf-share-style,
 .cmf-share-link {
   display: grid;
   gap: 4px;
+}
+
+.cmf-share-style select {
+  width: 100%;
+  font-size: max(16px, var(--kit-control-size, 13px));
 }
 
 .cmf-share-link input {

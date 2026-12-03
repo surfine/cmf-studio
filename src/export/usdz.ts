@@ -394,7 +394,95 @@ export function repackageUsdz(buffer: ArrayBuffer, input: ExportRecipe): { bytes
   // Level 0 is store, and that is the format, not a size preference: USDZ is
   // a zip whose entries must be uncompressed. Apple's USD runtime refuses a
   // deflated archive outright ("compressed files are not supported").
-  return { bytes: zipSync(entries, { level: 0 }), stats: result.stats };
+  return { bytes: zipUsdz(entries), stats: result.stats };
+}
+
+/** Where the outfit's accessories live inside the device's package, and the prim that holds them. */
+export const ACCESSORY_FOLDER = "cmf-accessories";
+export const ACCESSORY_PRIM = "CMFAccessories";
+
+/**
+ * A stored zip whose every entry starts on a 64-byte boundary, as the USDZ
+ * specification asks (the first entry is the root layer). The padding goes in
+ * each local header's extra field, the way three's USDZExporter does it.
+ */
+export function zipUsdz(entries: Readonly<Record<string, Uint8Array>>): Uint8Array {
+  const files: Record<string, Uint8Array | [Uint8Array, { extra: Record<number, Uint8Array> }]> = {};
+  let offset = 0;
+  for (const [name, data] of Object.entries(entries)) {
+    // A folder is not a file: ARKit's checker refuses an entry without an extension.
+    if (name.endsWith("/")) continue;
+    // A local header is 30 bytes plus the name; the extra field adds a 4-byte header of its own.
+    const header = 30 + new TextEncoder().encode(name).length;
+    const plain = (offset + header) % 64;
+    if (plain === 0) {
+      files[name] = data;
+      offset += header + data.length;
+      continue;
+    }
+    const pad = (64 - ((offset + header + 4) % 64)) % 64;
+    files[name] = [data, { extra: { 51966: new Uint8Array(pad) } }];
+    offset += header + 4 + pad + data.length;
+  }
+  return zipSync(files as Parameters<typeof zipSync>[0], { level: 0, mtime: new Date(1980, 0, 1) });
+}
+
+/**
+ * Puts the outfit's accessories into the device's package. `accessories` is
+ * a USDZ written by three's USDZExporter from the studio's own scene, holding
+ * one Xform named ACCESSORY_PRIM (already placed in the device's units and
+ * frame) and its /Materials. They move under the device's default prim, their
+ * geometry and textures into ACCESSORY_FOLDER, and every path follows them, so
+ * the device's file stays one self-contained stage.
+ */
+export function mergeAccessoryUsdz(
+  device: Uint8Array,
+  accessories: Uint8Array,
+  doubleSided: ReadonlySet<string> = new Set(),
+): Uint8Array {
+  const entries = unzipSync(device);
+  const extra = unzipSync(accessories);
+  const rootName = Object.keys(entries).find((name) => /\.usda$/i.test(name));
+  const root = rootName ? entries[rootName] : undefined;
+  if (!rootName || !root) throw new Error("No root USD layer found inside USDZ.");
+  const layer = new TextDecoder().decode(root);
+  const defaultPrim = layer.match(/defaultPrim = "([^"]+)"/)?.[1];
+  if (!defaultPrim) throw new Error("The device's USD layer names no default prim.");
+  const top = blocksWithEnd(layer, new RegExp(`^def (?:Xform )?"(${escapeRegExp(defaultPrim)})"`, "gm"))[0];
+  if (!top) throw new Error("The device's default prim is missing.");
+
+  const exported = new TextDecoder().decode(extra["model.usda"] ?? new Uint8Array());
+  const holder = blocksWithEnd(exported, new RegExp(`def Xform "(${ACCESSORY_PRIM})"`, "g"))[0];
+  const materials = blocksWithEnd(exported, /def "(Materials)"/g)[0];
+  if (!holder || !materials) throw new Error("The accessory export has no accessories.");
+  const base = `/${defaultPrim}/${ACCESSORY_PRIM}`;
+  const move = (text: string): string =>
+    text
+      .replaceAll("</Materials/", `<${base}/Materials/`)
+      .replaceAll("@textures/", `@${ACCESSORY_FOLDER}/textures/`)
+      .replaceAll("@./geometries/", `@./${ACCESSORY_FOLDER}/geometries/`);
+  const close = holder.text.lastIndexOf("}");
+  const block = move(`${holder.text.slice(0, close)}\n${materials.text}\n${holder.text.slice(close)}`);
+  const topClose = top.end - 1;
+  const merged = `${layer.slice(0, topClose)}\n${block}\n${layer.slice(topClose)}`;
+
+  const out: Record<string, Uint8Array> = { [rootName]: new TextEncoder().encode(merged) };
+  for (const [name, data] of Object.entries(entries)) if (name !== rootName) out[name] = data;
+  for (const [name, data] of Object.entries(extra)) {
+    if (name === "model.usda") continue;
+    // A geometry layer is written in the device's units by the holder's scale; its header says so too. A
+    // surface the studio draws from both sides (the exporter cannot say so) is marked here.
+    let text = data;
+    if (name.endsWith(".usda")) {
+      let layerText = new TextDecoder().decode(data).replace("metersPerUnit = 1\n", "metersPerUnit = 0.01\n");
+      if (doubleSided.has(name)) {
+        layerText = layerText.replace(/(def Mesh "Geometry"\s*\{\n)/, "$1\t\tuniform bool doubleSided = 1\n");
+      }
+      text = new TextEncoder().encode(layerText);
+    }
+    out[`${ACCESSORY_FOLDER}/${name}`] = text;
+  }
+  return zipUsdz(out);
 }
 
 export const USDZ_MIME = "model/vnd.usdz+zip";

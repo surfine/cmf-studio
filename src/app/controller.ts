@@ -14,7 +14,7 @@ import {
 } from "../bridge/bridge.ts";
 import type { Launch, MenuState, SuspendCause } from "../bridge/types.ts";
 import { dataUrlToPngBlob, foldVideoFileName, PNG_MIME, viewFileName, WEBM_MIME } from "../export/files.ts";
-import { repackageUsdz, USDZ_MIME } from "../export/usdz.ts";
+import { mergeAccessoryUsdz, repackageUsdz, USDZ_MIME } from "../export/usdz.ts";
 import type { AccessorySlot, AccessorySpec, CameraView, ModelSpec } from "../model/catalog.ts";
 import {
   accessoriesFor,
@@ -59,6 +59,8 @@ import {
 import { clampProgress, easeProgress, foldForPose, neoEaseProgress, poseForFold } from "../motion/hinge.ts";
 import { AbortedError, DuoViewer } from "../render/duo.ts";
 import type { Studio } from "../render/studio.ts";
+import { type CardAppearanceId, cardAppearanceId, DEFAULT_CARD_APPEARANCE } from "../share/appearance-ids.ts";
+import { loadCardArt } from "../share/appearances.ts";
 import { cardBlob, croppedStill, drawCard } from "../share/card.ts";
 import { cardText } from "../share/text.ts";
 import { type Language, type StringKey, translate } from "../strings/index.ts";
@@ -132,6 +134,8 @@ export interface ShareSheet {
   readonly link: string;
   readonly card: { readonly url: string; readonly blob: Blob } | null;
   readonly failed: boolean;
+  /** The desk appearance the card is dressed in: the desk's own at first, any of the twelve after a pick. */
+  readonly appearance: CardAppearanceId;
 }
 
 /** What a shared link that did not open as made says, in the visitor's language. */
@@ -200,6 +204,8 @@ export class Controller {
   /** Edits are off while a shared outfit is shown: it is not the visitor's to change until remixed. */
   readonly readOnly = computed(() => this.shared.value !== null);
   readonly share = signal<ShareSheet | null>(null);
+  /** The appearance the desk shows this window in (the bridge's welcome, then appearance.changed). */
+  readonly deskAppearance = signal<CardAppearanceId>(DEFAULT_CARD_APPEARANCE);
   readonly t = computed<Translate>(() => {
     const language = this.language.value;
     return (key, values) => translate(language, key, values);
@@ -221,11 +227,16 @@ export class Controller {
   #started = false;
   /** Bumped by every open and close of the share sheet, so a late short link lands only where it was asked for. */
   #shareCount = 0;
+  /** The open sheet's stills, kept so another appearance redraws the card without turning the device again. */
+  #cardShots: { readonly hero: CanvasImageSource; readonly second?: CanvasImageSource } | null = null;
+  /** Counts card draws: a short link answers only for the card it was asked for. */
+  #cardDraws = 0;
   #earlyLaunch = "";
 
   constructor(client: BridgeClient) {
     this.#client = client;
     this.language.value = client.welcome.language;
+    this.deskAppearance.value = cardAppearanceId(client.welcome.appearance?.id);
   }
 
   /** Reads the stored recipes and probes what the host can do. */
@@ -376,37 +387,83 @@ export class Controller {
     if (this.busy.value || !this.modelReady.value) return;
     this.closeShare();
     const opened = this.#shareCount;
-    const code = encodeOutfit({ recipe: this.recipe.value, view: this.selectedView.value });
-    const sheet: ShareSheet = { link: this.shareLink(), card: null, failed: false };
+    const sheet: ShareSheet = {
+      link: this.shareLink(),
+      card: null,
+      failed: false,
+      appearance: this.deskAppearance.value,
+    };
     this.share.value = sheet;
     this.#setBusy(true, say("cmf_card_making"));
-    let blob: Blob | null = null;
     try {
-      blob = await this.#drawCard();
-      if (this.share.value !== sheet) return;
-      this.share.value = { ...sheet, card: { url: URL.createObjectURL(blob), blob } };
-      this.status.value = say("cmf_ready");
+      this.#cardShots = await this.#cardStills();
     } catch (error) {
       if (this.share.value === sheet) this.share.value = { ...sheet, failed: true };
       this.status.value = say("cmf_card_failed", errorText(error));
+      return;
     } finally {
       this.#setBusy(false);
     }
-    if (this.#client.standalone) return;
-    const short = await shortOutfitLink(window.location.origin, code, this.language.value, blob);
+    if (opened === this.#shareCount) await this.#dressCard(opened);
+  }
+
+  /** Dresses the card in another of the desk's appearances; the short link follows the new card. */
+  async chooseCardAppearance(id: string): Promise<void> {
+    const sheet = this.share.value;
+    const appearance = cardAppearanceId(id);
+    if (!sheet || sheet.appearance === appearance || !this.#cardShots) return;
+    // The short link carried the old card as its preview: the long link stands in until the new one arrives.
+    this.share.value = { ...sheet, appearance, link: this.shareLink() };
+    await this.#dressCard(this.#shareCount);
+  }
+
+  /**
+   * Draws the card in the sheet's appearance, then asks the desk's share
+   * service for a short link that carries it as the preview. A service that is
+   * absent, slow or refusing leaves the long link in place, and nothing is
+   * said: the long link is complete.
+   */
+  async #dressCard(opened: number): Promise<void> {
+    const shots = this.#cardShots;
+    const sheet = this.share.value;
+    if (!shots || !sheet) return;
+    const draw = ++this.#cardDraws;
+    const { appearance } = sheet;
+    let blob: Blob;
+    try {
+      const art = await loadCardArt(appearance);
+      const canvas = document.createElement("canvas");
+      drawCard(canvas, { ...shots, text: cardText(this.t.value, this.spec.value, this.recipe.value), appearance, art });
+      blob = await cardBlob(canvas);
+    } catch (error) {
+      if (draw === this.#cardDraws && this.share.value) this.share.value = { ...this.share.value, failed: true };
+      this.status.value = say("cmf_card_failed", errorText(error));
+      return;
+    }
     const current = this.share.value;
-    // Only into the sheet this call opened; a closed or reopened sheet keeps its own link.
-    if (short && current && opened === this.#shareCount) this.share.value = { ...current, link: short };
+    if (draw !== this.#cardDraws || opened !== this.#shareCount || !current) return;
+    if (current.card) URL.revokeObjectURL(current.card.url);
+    this.share.value = { ...current, card: { url: URL.createObjectURL(blob), blob }, failed: false };
+    this.status.value = say("cmf_ready");
+    if (this.#client.standalone) return;
+    const code = encodeOutfit({ recipe: this.recipe.value, view: this.selectedView.value });
+    const short = await shortOutfitLink(window.location.origin, code, this.language.value, blob, appearance);
+    const now = this.share.value;
+    // Only into the sheet and the card this call made; a newer pick or a reopened sheet keeps its own link.
+    if (short && now && draw === this.#cardDraws && opened === this.#shareCount)
+      this.share.value = { ...now, link: short };
   }
 
   closeShare(): void {
     this.#shareCount += 1;
+    this.#cardShots = null;
     const card = this.share.value?.card;
     if (card) URL.revokeObjectURL(card.url);
     this.share.value = null;
   }
 
-  async #drawCard(): Promise<Blob> {
+  /** The card's stills: the back where the outfit reads, and the front beside it. */
+  async #cardStills(): Promise<{ hero: CanvasImageSource; second?: CanvasImageSource }> {
     const spec = this.spec.value;
     const shots: CanvasImageSource[] = [];
     if (spec.renderer === "lotus") {
@@ -428,17 +485,7 @@ export class Controller {
     }
     const [hero, second] = shots;
     if (!hero) throw new Error(this.t.value("cmf_export_views_unavailable"));
-    const root = getComputedStyle(document.documentElement);
-    const chromeFont = root.getPropertyValue("--kit-ui-font").trim() || "Chicago, Charcoal, system-ui, sans-serif";
-    await document.fonts?.load(`28px ${chromeFont}`).catch(() => []);
-    const canvas = document.createElement("canvas");
-    drawCard(canvas, {
-      hero,
-      ...(second ? { second } : {}),
-      text: cardText(this.t.value, spec, this.recipe.value),
-      chromeFont,
-    });
-    return cardBlob(canvas);
+    return second ? { hero, second } : { hero };
   }
 
   /** Copies the link: the async clipboard, else the selected field's copy command. */
@@ -1057,10 +1104,20 @@ export class Controller {
         // Same: the bridge delivers a structured-clone copy on a plain ArrayBuffer.
         blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: USDZ_MIME });
       }
+      // The case and wallet go in as the studio shows them. Without a live stage there is nothing to take them
+      // from, and the status says the file holds the device only.
+      let deviceOnly = false;
+      if (recipe.accessories) {
+        const accessories = await this.#studio?.accessoriesUsdz().catch(() => null);
+        if (accessories) {
+          const device = new Uint8Array(await blob.arrayBuffer());
+          const merged = mergeAccessoryUsdz(device, accessories.bytes, accessories.doubleSided);
+          blob = new Blob([merged as Uint8Array<ArrayBuffer>], { type: USDZ_MIME });
+        } else deviceOnly = true;
+      }
       // The model built either way; claim "exported" only once the host took the file.
       const saved = await exportFile(this.#client, usdzFileName(recipe.name), USDZ_MIME, blob);
-      // The exporter rewrites the device's own USD; a case or wallet is not in the file, and the status says so.
-      const done = recipe.accessories ? "cmf_usdz_device_only" : "cmf_export_done";
+      const done = deviceOnly ? "cmf_usdz_device_only" : "cmf_export_done";
       this.status.value = say(saved ? done : "cmf_export_download_failed");
     } catch (error) {
       this.status.value = say("cmf_export_failed", errorText(error));

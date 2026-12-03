@@ -75,12 +75,29 @@ test.describe("on its own page", () => {
     const count = await views.count();
     expect(count).toBeGreaterThan(3);
     for (let index = 1; index < Math.min(count, 4); index += 1) {
+      // The strip shows the first three; the rest wait behind More.
+      if (!(await views.nth(index).isVisible())) await page.locator("[data-cmf-view-more]").click();
       await views.nth(index).click();
       await expect(views.nth(index)).toHaveAttribute("aria-pressed", "true");
       const now = await settled(page, stage(page));
       expect(now, "a named view moves the camera").not.toBe(last);
       last = now;
     }
+    // A view from behind More closes the panel and names itself on More.
+    await expect(page.locator(".cmf-view-panel")).toBeHidden();
+    await expect(page.locator("[data-cmf-view-more]")).toHaveClass(/is-current/);
+
+    // The keyboard reaches every view: ArrowDown on More enters the panel, arrows move, Enter chooses.
+    await page.locator("[data-cmf-view-more]").focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator(".cmf-view-panel")).toBeVisible();
+    await page.keyboard.press("End");
+    const lastView = page.locator(".cmf-view-panel [data-cmf-view]").last();
+    await expect(lastView).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(lastView).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".cmf-view-panel")).toBeHidden();
+    await page.keyboard.press("Escape");
 
     await page.locator("[data-cmf-view]").first().click();
     last = await settled(page, stage(page));
@@ -243,6 +260,43 @@ test.describe("on its own page", () => {
     await expect(page.locator("[data-cmf-shared]")).toHaveCount(0);
     await expect(page.locator('[data-cmf-case="none"]')).toBeEnabled();
     await expect(page.locator("[data-cmf-model]")).toBeEnabled();
+  });
+
+  test("the share card shows the outfit's own colours and wears any of the desk's twelve appearances", async ({
+    page,
+  }) => {
+    // iPhone 18 Pro in Silver, TechWoven Case in Black, Magenta wallet.
+    await page.goto("./?lang=en&outfit=1BACBBBBBBBBBGBB7");
+    await modelShown(page);
+    await page.locator("[data-cmf-share]").first().click();
+    const card = page.locator(".cmf-share-card img");
+    await expect(card).toBeVisible(LOAD);
+    // The wallet is lit on the card as on the stage: magenta, not a black slab.
+    const magenta = async (): Promise<number> =>
+      card.evaluate(async (image: HTMLImageElement) => {
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+        context.drawImage(image, 0, 0);
+        const { data } = context.getImageData(0, 0, canvas.width, Math.round(canvas.height * 0.7));
+        let count = 0;
+        for (let at = 0; at < data.length; at += 16) {
+          const [r = 0, g = 0, b = 0] = [data[at], data[at + 1], data[at + 2]];
+          if (r > 110 && b > 80 && g < 70 && r - g > 70) count += 1;
+        }
+        return count;
+      });
+    expect(await magenta()).toBeGreaterThan(2000);
+    const style = page.locator("[data-cmf-card-appearance]");
+    await expect(style).toBeEnabled(LOAD);
+    await expect(style.locator("option")).toHaveCount(12);
+    await expect(style).toHaveValue("classic");
+    const first = await card.getAttribute("src");
+    await style.selectOption("aqua");
+    await expect.poll(() => card.getAttribute("src"), LOAD).not.toBe(first);
+    expect(await magenta()).toBeGreaterThan(2000);
   });
 
   test("the device sheet shows every device as a picture and closes with Escape", async ({ page }) => {

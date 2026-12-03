@@ -4,7 +4,13 @@
 import { readFileSync } from "node:fs";
 import { unzipSync, zipSync } from "three/addons/libs/fflate.module.js";
 import { describe, expect, it } from "vitest";
-import { applyHingeToUsda, normalizeRecipe, repackageUsdz } from "../../src/export/usdz.ts";
+import {
+  ACCESSORY_FOLDER,
+  applyHingeToUsda,
+  mergeAccessoryUsdz,
+  normalizeRecipe,
+  repackageUsdz,
+} from "../../src/export/usdz.ts";
 import type { ExportRecipe } from "../../src/model/recipe.ts";
 import { NEO_HINGE, neoTransform } from "../../src/motion/hinge.ts";
 
@@ -131,4 +137,117 @@ describe("the iPhone 18 Pro asset", () => {
     });
     expect(result.stats.materialCloneCount).toBeGreaterThan(0);
   }, 60_000);
+});
+
+// Where each entry's bytes start, read from the local headers (USDZ wants every one on a 64-byte boundary).
+function dataOffsets(zip: Uint8Array): Record<string, number> {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const offsets: Record<string, number> = {};
+  let at = 0;
+  while (view.getUint32(at, true) === 0x04034b50) {
+    const size = view.getUint32(at + 18, true);
+    const nameLength = view.getUint16(at + 26, true);
+    const extraLength = view.getUint16(at + 28, true);
+    const name = new TextDecoder().decode(zip.subarray(at + 30, at + 30 + nameLength));
+    offsets[name] = at + 30 + nameLength + extraLength;
+    at = offsets[name] + size;
+  }
+  return offsets;
+}
+
+describe("the outfit in the device's package", () => {
+  const encode = (text: string) => new TextEncoder().encode(text);
+  // The shape three's USDZExporter writes: the holder under /Root/Scenes/Scene, /Materials beside /Root.
+  const exported = `#usda 1.0
+(
+\tdefaultPrim = "Root"
+\tmetersPerUnit = 1
+\tupAxis = "Y"
+)
+
+def Xform "Root"
+{
+\tdef Scope "Scenes"
+\t{
+\t\tdef Xform "Scene"
+\t\t{
+\t\t\tdef Xform "CMFAccessories"
+\t\t\t{
+\t\t\t\tdef Xform "Case"
+\t\t\t\t{
+\t\t\t\t\tdef Xform "shell" (
+\t\t\t\t\t\tprepend references = @./geometries/Geometry_7.usda@</Geometry>
+\t\t\t\t\t)
+\t\t\t\t\t{
+\t\t\t\t\t\trel material:binding = </Materials/Material_3>
+\t\t\t\t\t}
+\t\t\t\t}
+\t\t\t}
+\t\t}
+\t}
+}
+
+def "Materials"
+{
+\tdef Material "Material_3"
+\t{
+\t\ttoken outputs:surface.connect = </Materials/Material_3/PreviewSurface.outputs:surface>
+\t\tdef Shader "Texture_1_diffuse"
+\t\t{
+\t\t\tasset inputs:file = @textures/Texture_1_false.png@
+\t\t}
+\t}
+}
+`;
+  const geometry = `#usda 1.0
+(
+\tdefaultPrim = "Root"
+\tmetersPerUnit = 1
+\tupAxis = "Y"
+)
+
+def "Geometry"
+{
+\tdef Mesh "Geometry"
+\t{
+\t\tint[] faceVertexCounts = [3]
+\t}
+}
+`;
+  const device = zipSync({ "model.usda": encode(usda), "phone/": new Uint8Array(), "phone/tex.png": encode("png") });
+  const accessories = zipSync({
+    "model.usda": encode(exported),
+    "geometries/Geometry_7.usda": encode(geometry),
+    "textures/Texture_1_false.png": encode("png bytes"),
+  });
+  const merged = mergeAccessoryUsdz(device, accessories, new Set(["geometries/Geometry_7.usda"]));
+  const entries = unzipSync(merged);
+  const root = new TextDecoder().decode(entries["model.usda"]);
+
+  it("keeps the device's layer first and drops folder entries", () => {
+    expect(Object.keys(entries)[0]).toBe("model.usda");
+    expect(Object.keys(entries).some((name) => name.endsWith("/"))).toBe(false);
+    expect(new TextDecoder().decode(entries["phone/tex.png"])).toBe("png");
+  });
+
+  it("puts the accessories and their materials under the device's default prim, every path following them", () => {
+    const inside = root.slice(root.indexOf('def Xform "phone"'));
+    expect(inside).toContain('def Xform "CMFAccessories"');
+    expect(inside.indexOf('def "Materials"')).toBeGreaterThan(inside.indexOf('def Xform "CMFAccessories"'));
+    expect(root).not.toMatch(/<\/Materials\//);
+    expect(root).toContain("</phone/CMFAccessories/Materials/Material_3>");
+    for (const [, name] of root.matchAll(/@\.?\/?([^@]+)@/g)) expect(entries[name ?? ""], name).toBeDefined();
+  });
+
+  it("writes geometry in the device's units and marks two-sided surfaces", () => {
+    const layer = new TextDecoder().decode(entries[`${ACCESSORY_FOLDER}/geometries/Geometry_7.usda`]);
+    expect(layer).toContain("metersPerUnit = 0.01");
+    expect(layer).toMatch(/def Mesh "Geometry"\s*\{\n\t\tuniform bool doubleSided = 1/);
+  });
+
+  it("starts every entry on a 64-byte boundary", () => {
+    const offsets = dataOffsets(merged);
+    expect(Object.keys(offsets).length).toBe(Object.keys(entries).length);
+    for (const [name, offset] of Object.entries(offsets)) expect(offset % 64, name).toBe(0);
+  });
 });

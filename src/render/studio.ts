@@ -6,13 +6,14 @@ import {
   ACESFilmicToneMapping,
   Box3,
   CustomToneMapping,
+  DoubleSide,
   type Group,
   type Material,
   type Mesh,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   NeutralToneMapping,
-  type Object3D,
+  Object3D,
   OrthographicCamera,
   PMREMGenerator,
   PointLight,
@@ -27,6 +28,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { EXRLoader } from "three/addons/loaders/EXRLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import { ACCESSORY_PRIM } from "../export/usdz.ts";
 import type {
   AccessoryFinish,
   AccessorySlot,
@@ -502,6 +504,47 @@ export class Studio {
     return true;
   }
 
+  /**
+   * The accessories on the device as a USDZ (three's USDZExporter), placed in
+   * the device's own frame and units: one Xform, ACCESSORY_PRIM, whose children
+   * are the case and the wallet as the studio shows them. Null when nothing is
+   * worn. mergeAccessoryUsdz then moves it into the device's package.
+   */
+  async accessoriesUsdz(): Promise<{ bytes: Uint8Array; doubleSided: Set<string> } | null> {
+    const model = this.#model;
+    if (!model || this.#accessories.size === 0) return null;
+    const { USDZExporter } = await import("three/addons/exporters/USDZExporter.js");
+    model.updateMatrixWorld(true);
+    const fromWorld = model.matrixWorld.clone().invert();
+    const holder = new Object3D();
+    holder.name = ACCESSORY_PRIM;
+    for (const [slot, group] of this.#accessories) {
+      group.updateMatrixWorld(true);
+      // A stand-in that shares the group's children without taking them out of the scene: the exporter only
+      // reads each object's local matrix and its children.
+      const proxy = new Object3D();
+      proxy.name = slot === "case" ? "Case" : "Wallet";
+      proxy.matrixAutoUpdate = false;
+      proxy.matrix.multiplyMatrices(fromWorld, group.matrixWorld);
+      proxy.matrix.decompose(proxy.position, proxy.quaternion, proxy.scale);
+      proxy.children = group.children;
+      holder.children.push(proxy);
+    }
+    // The exporter names each geometry layer by the geometry's id and has no way to say a surface is two-sided.
+    const doubleSided = new Set<string>();
+    holder.traverse((object) => {
+      const mesh = object as Mesh;
+      if (!mesh.isMesh || Array.isArray(mesh.material) || mesh.material.side !== DoubleSide) return;
+      doubleSided.add(`geometries/Geometry_${mesh.geometry.id}.usda`);
+    });
+    const bytes = await new USDZExporter().parseAsync(holder, {
+      includeAnchoringProperties: false,
+      quickLookCompatible: true,
+      maxTextureSize: 2048,
+    });
+    return { bytes, doubleSided };
+  }
+
   /** What a slot shows: "<accessory>/<finish>@<lift>", or "" when empty. */
   accessoryKey(slot: AccessorySlot): string {
     const group = this.#accessories.get(slot);
@@ -622,6 +665,10 @@ export class Studio {
       offscreen.setClearColor(0x000000, 0);
       offscreen.setSize(canvas.width, canvas.height, false);
       const environment = await buildEnvironment(offscreen, this.#lightKind);
+      // The case and the wallet carry their own environment (the Store photos' studio) on their
+      // materials: it belongs to the live renderer's context too, so they get this renderer's own.
+      const accessoryEnvironment = this.#accessoryEnv ? await buildEnvironment(offscreen, "studio") : null;
+      const lent = this.#lendAccessoryEnvironment(accessoryEnvironment);
       const previous = this.#scene.environment;
       this.#scene.environment = environment;
       try {
@@ -633,11 +680,31 @@ export class Studio {
         });
       } finally {
         this.#scene.environment = previous;
+        for (const [material, envMap] of lent) material.envMap = envMap;
         environment.dispose();
+        accessoryEnvironment?.dispose();
       }
     } finally {
       offscreen.dispose();
     }
+  }
+
+  /** Swaps the accessories' own environment for `env`; answers what each material had, to put back. */
+  #lendAccessoryEnvironment(env: Texture | null): Map<MeshStandardMaterial, Texture | null> {
+    const lent = new Map<MeshStandardMaterial, Texture | null>();
+    if (!env || !this.#accessoryEnv) return lent;
+    for (const group of this.#accessories.values()) {
+      group.traverse((object) => {
+        const material = (object as Mesh).material;
+        for (const each of Array.isArray(material) ? material : [material]) {
+          if (each instanceof MeshStandardMaterial && each.envMap === this.#accessoryEnv) {
+            lent.set(each, each.envMap);
+            each.envMap = env;
+          }
+        }
+      });
+    }
+    return lent;
   }
 
   #snap(pose: CameraPose): void {

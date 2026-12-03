@@ -368,10 +368,11 @@ export async function shortOutfitLink(
   code: string,
   language: string,
   card: Blob | null,
+  style = "",
   timeoutMs = SHORT_LINK_TIMEOUT_MS,
 ): Promise<string> {
   try {
-    const query = new URLSearchParams({ [OUTFIT_PARAM]: code, lang: language });
+    const query = new URLSearchParams({ [OUTFIT_PARAM]: code, lang: language, ...(style ? { style } : {}) });
     const response = await fetch(`${origin}${SHARE_SERVICE_PATH}?${query}`, {
       method: "POST",
       headers: { "Content-Type": card ? "image/png" : "application/octet-stream" },
